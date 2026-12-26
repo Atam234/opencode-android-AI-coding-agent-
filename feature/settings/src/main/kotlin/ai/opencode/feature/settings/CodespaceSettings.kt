@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -102,9 +103,26 @@ class CodespaceFeature : Reducer<CodespaceFeature.State, CodespaceFeature.Action
     }
 }
 
+/** Off, or what the last attempt to start the Codespace found. */
 @Composable
-internal fun CodespaceDialog(state: CodespaceFeature.State, isOn: Boolean, send: (CodespaceFeature.Action) -> Unit) {
+internal fun CodespaceRow(store: SettingsStore, server: OpenCodeServer, symbol: String?) {
+    val token by remember { shared(ServerSharedKeys.gitHubToken).flow }.collectAsState()
+    val status by remember { shared(ServerSharedKeys.codespaceStatus).flow }.collectAsState()
+    SettingsRow(
+        stringResource(R.string.settings_codespace_title),
+        symbol,
+        SettingsTint.Green,
+        value = status.takeIf { token != null },
+        showsChevron = false,
+        badge = stringResource(if (token != null) R.string.settings_value_on else R.string.settings_value_off),
+    ) { store.send(SettingsFeature.Action.Codespace(CodespaceFeature.Action.Opened(server))) }
+}
+
+@Composable
+internal fun CodespaceDialog(state: CodespaceFeature.State, send: (CodespaceFeature.Action) -> Unit) {
     if (state.server == null) return
+    val savedToken by remember { shared(ServerSharedKeys.gitHubToken).flow }.collectAsState()
+    val isOn = savedToken != null
     var token by remember { mutableStateOf("") }
     HidesFromScreenshots()
     OpenCodeAlertDialog(

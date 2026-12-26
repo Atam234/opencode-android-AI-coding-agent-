@@ -92,7 +92,7 @@ class WireRequestTests {
         assertNull(OpenCodeServer(url = "https://example.com", username = "", password = "").codespaceName)
         val calls = java.util.Collections.synchronizedList(mutableListOf<String>())
         val states = ArrayDeque(listOf("ShuttingDown", "Shutdown", "Starting", "Available"))
-        val health = ArrayDeque(listOf(404, 302, 401, null))
+        val health = ArrayDeque(listOf(404, 302, 401, null, 302))
         var startStatus = 200
         TestNetworkBlock.registerMock("api.github.com") { chain ->
             val request = chain.request()
@@ -103,6 +103,7 @@ class WireRequestTests {
                 .body("""{"state":"${if (request.method == "GET") states.removeFirst() else ""}"}""".toResponseBody()).build()
         }
         val token = ai.opencode.core.sharing.shared(ServerSharedKeys.gitHubToken)
+        val status = ai.opencode.core.sharing.shared(ServerSharedKeys.codespaceStatus)
         try {
             withDependenciesSuspending({
                 this[Clock] = ImmediateClock()
@@ -115,21 +116,25 @@ class WireRequestTests {
                 assertTrue(calls.isEmpty())
                 token.set("ghp_1")
                 assertTrue(client.wake(server))
-                assertTrue("Waits for the server, not only the machine", health.isEmpty())
+                assertEquals("Waits for the server, not only the machine", listOf<Int?>(302), health.toList())
+                assertEquals("Available", status.value)
                 assertEquals(listOf("GET my-space-q7", "GET my-space-q7", "POST my-space-q7/start", "GET my-space-q7", "GET my-space-q7"), calls.toList())
 
                 calls.clear()
                 states += "Available"
                 assertFalse("Already running", client.wake(server))
+                assertEquals("Available · HTTP 302", status.value)
                 client.stop(server)
                 assertEquals(listOf("GET my-space-q7", "POST my-space-q7/stop"), calls.toList())
 
                 states += "Shutdown"
                 startStatus = 402
                 assertEquals(402, expectClientError { client.wake(server) }.statusCode)
+                assertEquals("GitHub · HTTP 402", status.value)
             }
         } finally {
             token.set(null)
+            status.set(null)
             TestNetworkBlock.unregisterMock("api.github.com")
         }
     }

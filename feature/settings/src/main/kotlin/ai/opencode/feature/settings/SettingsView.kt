@@ -24,7 +24,6 @@ import ai.opencode.core.ui.rememberAccessibilityFocusRequest
 import ai.opencode.feature.settings.connection.ConnectionCard
 import ai.opencode.feature.settings.connection.ServerPage
 import ai.opencode.feature.settings.serverdetails.ServerDetailsPage
-import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.codespaceName
 import ai.opencode.feature.settings.whatsnew.WhatsNewDetailPage
 import ai.opencode.feature.settings.whatsnew.WhatsNewListPage
@@ -92,6 +91,8 @@ private sealed interface SettingsRoute {
 @Composable
 fun SettingsView(store: SettingsStore, modifier: Modifier = Modifier) {
     LaunchedEffect(store) { store.send(SettingsFeature.Action.Task) }
+    val codespace by store.observe { it.codespace }
+    CodespaceDialog(codespace) { store.send(SettingsFeature.Action.Codespace(it)) }
     val path by store.observe { it.path }
     val root by store.observe { it.root }
     val backStack: List<SettingsRoute> = remember(path) {
@@ -253,8 +254,6 @@ private fun SettingsRootPage(store: SettingsStore) {
     val hideModels by remember { shared(ExperimentalFeature.hideModels.key).flow }.collectAsState()
     val hasServer by store.observe { it.server != null }
     val codespaceServer by store.observe { state -> state.server?.takeIf { it.codespaceName != null } }
-    val codespace by store.observe { it.codespace }
-    val gitHubToken by remember { shared(ServerSharedKeys.gitHubToken).flow }.collectAsState()
     val notificationPermission by store.observe { it.notifications.permission }
     val returnFocus = rememberSettingsReturnFocus(store, page = null)
     val push = { page: SettingsPage ->
@@ -297,13 +296,7 @@ private fun SettingsRootPage(store: SettingsStore) {
                 }
                 codespaceServer?.let { server ->
                     SettingsDivider(inset = true)
-                    SettingsRow(
-                        stringResource(R.string.settings_codespace_title),
-                        "bolt.fill",
-                        SettingsTint.Green,
-                        showsChevron = false,
-                        badge = if (gitHubToken != null) stringResource(R.string.settings_value_on) else null,
-                    ) { store.send(SettingsFeature.Action.Codespace(CodespaceFeature.Action.Opened(server))) }
+                    CodespaceRow(store, server, "bolt.fill")
                 }
                 SettingsDivider(inset = true)
                 SettingsRow(stringResource(R.string.settings_voice_title), "waveform", SettingsTint.Indigo, modifier = returnFocus.on(SettingsPage.Voice), badge = if (voiceModeEnabled) stringResource(R.string.settings_value_on) else null) {
@@ -341,7 +334,6 @@ private fun SettingsRootPage(store: SettingsStore) {
             }
         }
     }
-    CodespaceDialog(codespace, isOn = gitHubToken != null) { store.send(SettingsFeature.Action.Codespace(it)) }
 }
 
 /**

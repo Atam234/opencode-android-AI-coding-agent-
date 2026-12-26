@@ -23,6 +23,7 @@ import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.accessibilityFocusRequest
 import ai.opencode.core.ui.accessibilityFocusTarget
 import ai.opencode.core.ui.openCodeTapTarget
+import ai.opencode.feature.settings.CodespaceRow
 import ai.opencode.feature.settings.ConnectionStatus
 import ai.opencode.feature.settings.R
 import ai.opencode.feature.settings.SettingsButtonRow
@@ -38,6 +39,7 @@ import ai.opencode.feature.settings.SettingsStore
 import ai.opencode.feature.settings.SettingsText
 import ai.opencode.feature.settings.SettingsValueRow
 import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.codespaceName
 import ai.opencode.server.friendlyName
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -672,6 +674,10 @@ fun ServerPage(store: SettingsStore) {
                         SettingsButtonRow(stringResource(R.string.settings_server_edit_server), onClick = { send(SettingsDelegate.EditServer(current)) })
                     }
                     else -> Unit
+                }
+                if (current.codespaceName != null) {
+                    SettingsDivider()
+                    CodespaceRow(store, current, symbol = null)
                 }
             }
         }

@@ -286,7 +286,12 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         )
         is Action.Settings -> Reduced(state)
         is Action.WhatsNew -> whatsNew(state, action.action)
-        is Action.ServerDetails, is Action.ModelVisibility, is Action.ProviderKeys, is Action.Voice, is Action.Codespace -> Reduced(state)
+        is Action.ServerDetails, is Action.ModelVisibility, is Action.ProviderKeys, is Action.Voice -> Reduced(state)
+        is Action.Codespace -> {
+            val verified = action.action as? CodespaceFeature.Action.Verified
+            val starts = verified != null && verified.error == null && state.connectionStatus != ConnectionStatus.connected
+            Reduced(state, if (starts) Effect.send(Action.Delegate(SettingsDelegate.RetryConnection)) else Effect.none())
+        }
         is Action.Delegate -> when (action.action) {
             else -> Reduced(state)
         }

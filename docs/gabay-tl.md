@@ -70,6 +70,13 @@ naman ang mga program na in-install mo sa labas ng `/workspaces`.
 
 | Kapag may problema | Gawin |
 | --- | --- |
+| **Off** ang Start Automatically | Wala pang token sa app. Gawin ang hakbang 4 |
+| `Shutdown` o `Starting` | Binubuksan pa ng app ang Codespace. Maghintay |
+| `GitHub · HTTP 401` | Mali o expired ang token |
+| `GitHub · HTTP 402` | Malamang ubos na ang libreng oras ngayong buwan |
+| `GitHub · HTTP 403` o `404` | Walang check ang **codespace**, o ibang GitHub account ang gumawa ng token |
+| `Available · HTTP 302` | Bukas ang server pero Private ang port |
+| `Available · HTTP 404` o `502` | Bukas ang Codespace pero hindi umandar ang OpenCode. Ulitin ang hakbang 2 at 3 |
 | HTTP 401 sa **Save** | Mali o expired ang token |
 | HTTP 403 o 404 sa **Save** | Walang check ang **codespace**, o ibang GitHub account ang gumawa ng token |
 | Bumukas ang Codespace pero hindi kumonekta ang app | `cat /workspaces/.augop/server.log` |

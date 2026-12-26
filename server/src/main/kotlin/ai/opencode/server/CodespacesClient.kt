@@ -60,41 +60,62 @@ private const val maximumRejections = 20
 private suspend fun wakeCodespace(server: OpenCodeServer): Boolean {
     val name = server.codespaceName ?: return false
     val token = shared(ServerSharedKeys.gitHubToken).value ?: return false
+    val status = shared(ServerSharedKeys.codespaceStatus)
     val client = dependency(OpenCodeClient)
     val clock = dependency(Clock)
     val deadline = clock.now() + wakeTimeout
-    var state = codespaceState(name, token)
-    if (state == "Available") return false
-    AppLog.app.info { "Codespace is $state; starting it" }
-    while (state != "Available") {
-        if (clock.now() >= deadline) return false
-        if (state in stoppedStates) {
-            try {
-                gitHub("POST", "$name/start", token)
-            } catch (error: OpenCodeClientError) {
-                // Another start is already on its way.
-                if (error.statusCode != 409) throw error
-            }
-        }
-        clock.sleep(pollInterval)
+    var state: String
+    try {
         state = codespaceState(name, token)
+        val wasRunning = state == "Available"
+        if (!wasRunning) AppLog.app.info { "Codespace is $state; starting it" }
+        while (state != "Available") {
+            status.set(state)
+            if (clock.now() >= deadline) return false
+            if (state in stoppedStates) {
+                try {
+                    gitHub("POST", "$name/start", token)
+                } catch (error: OpenCodeClientError) {
+                    // Another start is already on its way.
+                    if (error.statusCode != 409) throw error
+                }
+            }
+            clock.sleep(pollInterval)
+            state = codespaceState(name, token)
+        }
+        if (wasRunning) {
+            status.set(availableStatus(healthFailure(client, server)))
+            return false
+        }
+    } catch (error: OpenCodeClientError) {
+        status.set("GitHub · ${summary(error)}")
+        throw error
     }
     var rejections = 0
     while (clock.now() < deadline) {
-        try {
-            client.health(server)
-            return true
-        } catch (error: OpenCodeClientError) {
-            // GitHub also answers 401 while the port is still private.
-            if (error.statusCode == 401 && ++rejections == maximumRejections) return true
-        }
+        val failure = healthFailure(client, server)
+        status.set(availableStatus(failure))
+        if (failure == null) return true
+        // GitHub also answers 401 while the port is still private.
+        if (failure.statusCode == 401 && ++rejections == maximumRejections) return true
         clock.sleep(pollInterval)
     }
     AppLog.app.notice { "Codespace started, but its server didn’t answer" }
     return false
 }
 
-private val stoppedStates = setOf("Shutdown", "Archived")
+private suspend fun healthFailure(client: OpenCodeClient, server: OpenCodeServer): OpenCodeClientError? = try {
+    client.health(server)
+    null
+} catch (error: OpenCodeClientError) {
+    error
+}
+
+private fun availableStatus(failure: OpenCodeClientError?): String = if (failure == null) "Available" else "Available · ${summary(failure)}"
+
+private fun summary(error: OpenCodeClientError): String = error.statusCode?.let { "HTTP $it" } ?: error.message
+
+private val stoppedStates = setOf("Shutdown", "Archived", "Unavailable", "Unknown", "Failed")
 
 private suspend fun codespaceState(name: String, token: String): String {
     val body = gitHub("GET", name, token)

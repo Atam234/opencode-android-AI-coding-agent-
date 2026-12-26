@@ -468,6 +468,9 @@ object ServerSharedKeys {
     /** Starts and stops the Codespace a server runs in ([CodespacesClient]). Never log it. */
     val gitHubToken = SharedKey.keychain<String?>("github-token", null)
 
+    /** What the last attempt to start the server's Codespace found, as GitHub names it (“Shutdown”, “Available · HTTP 302”). */
+    val codespaceStatus = SharedKey.inMemory<String?>("codespace-status", null)
+
     /** Agent Selection: the primary agents last listed, for Settings › Composer › Default Agent. */
     val knownPrimaryAgents = SharedKey.fileStorage<List<ai.opencode.server.model.OpenCodeAutocompleteAgent>>(
         FileDirectory.Documents,
