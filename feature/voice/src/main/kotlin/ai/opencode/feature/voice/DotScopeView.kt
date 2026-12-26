@@ -370,7 +370,7 @@ class DotScopeRenderer private constructor() {
          * at most once a launch.
          */
         fun prepare() {
-            if (prepared || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+            if (prepared) return
             prepared = true
             Thread { runCatching { RuntimeShader(DotScopeShaders.dotScopeFragment) } }.start()
         }

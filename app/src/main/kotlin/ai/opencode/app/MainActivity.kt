@@ -1,5 +1,6 @@
 package ai.opencode.app
 
+import android.os.Build
 import ai.opencode.feature.system.LeftToRight
 import ai.opencode.feature.system.NotificationDestination
 import ai.opencode.feature.system.SystemAction
@@ -207,6 +208,7 @@ class MainActivity : ComponentActivity() {
 
     /** The splash's day/night colour follows the app's night mode, so that mirrors Appearance. */
     private fun followAppearanceNightMode() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val uiModeManager = getSystemService(UiModeManager::class.java)
         lifecycleScope.launch {
             shared(ThemeSharedKeys.appearanceColorScheme).flow.collect { scheme ->

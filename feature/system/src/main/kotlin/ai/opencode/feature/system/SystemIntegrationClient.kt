@@ -1,5 +1,6 @@
 package ai.opencode.feature.system
 
+import android.os.Build
 import ai.opencode.core.dependencies.AppContext
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
@@ -224,7 +225,7 @@ internal object SystemIntegrationEffects {
                     directory = directory.publish(job.server)
                     directory.write(file)
                     AppLog.app.debug { "System directory published sessions=${job.server.sessions.size}" }
-                    SystemSearchIndex.index(context, job.server, previous)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) SystemSearchIndex.index(context, job.server, previous)
                 }
                 updateControls(context, directory)
                 setQuickActions(context, SystemQuickAction.items(job.server, job.voiceAvailable))
@@ -236,7 +237,7 @@ internal object SystemIntegrationEffects {
                 directory = directory.removeServer(job.key)
                 directory.write(file)
                 updateControls(context, directory)
-                SystemSearchIndex.remove(context, job.key)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) SystemSearchIndex.remove(context, job.key)
                 if (wasCurrent) setQuickActions(context, emptyList())
             }
         }

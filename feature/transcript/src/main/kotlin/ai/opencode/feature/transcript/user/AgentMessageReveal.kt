@@ -169,7 +169,7 @@ fun AgentMessageRevealLight(light: Double, corners: UserSurfaceCorners = UserSur
 /** The reveal light's shader, drawn into a surface's own bounds (shared by [AgentMessageRevealLight] and the bubble fill). */
 internal class AgentRevealGlow {
     private val shader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(AGENT_REVEAL_GLOW_AGSL) else null
-    private val brush = shader?.let { ShaderBrush(it) }
+    private val brush = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) ShaderBrush(shader) else null
 
     fun DrawScope.draw(light: Double, corners: UserSurfaceCorners, dark: Boolean) {
         if (light <= 1e-4 || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || shader == null || brush == null) return

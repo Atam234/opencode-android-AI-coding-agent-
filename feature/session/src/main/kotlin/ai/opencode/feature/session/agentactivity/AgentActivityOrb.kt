@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 
 /**
  * Draws the orb: its soft radial glow, then each dot with its white-hot core and a faint halo, in
- * one GPU pass via [AgentActivityShaders.orbShader].
+ * one GPU pass via [AgentActivityShaders.Orb.shader].
  */
 object AgentActivityOrb {
     /** The glow's spill past the layout box, in the box's own unit. */
@@ -252,7 +252,7 @@ object AgentActivityOrb {
             translate((size.width - box) / 2 - m, (size.height - box) / 2 - m) { drawPacked(packed) }
             return
         }
-        val shader = AgentActivityShaders.orbShader
+        val shader = AgentActivityShaders.Orb.shader
         shader.setFloatUniform("header0", packed.header0)
         shader.setFloatUniform("header1", packed.header1)
         shader.setFloatUniform("glowRGB", packed.glowRGB)
@@ -262,7 +262,7 @@ object AgentActivityOrb {
         shader.setFloatUniform("accentCore", packed.accentCore)
         shader.setFloatUniform("cells", packed.cells)
         translate((size.width - box) / 2 - m, (size.height - box) / 2 - m) {
-            drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, side, side, AgentActivityShaders.orbPaint) }
+            drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, side, side, AgentActivityShaders.Orb.paint) }
         }
     }
 }

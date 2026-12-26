@@ -1,5 +1,7 @@
 package ai.opencode.feature.composer
 
+import kotlinx.coroutines.runInterruptible
+import android.os.Build
 import ai.opencode.core.motion.transitionBlur
 
 import ai.opencode.core.dependencies.AppContext
@@ -386,10 +388,16 @@ private object LiveLocation {
             return@callbackFlow
         }
         val listener = LocationListener { trySend(it) }
-        val request = LocationRequest.Builder(1_000L).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build()
         val executor: Executor = context.mainExecutor
         for (provider in providers) {
-            runCatching { manager.requestLocationUpdates(provider, request, executor, listener) }
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val request = LocationRequest.Builder(1_000L).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build()
+                    manager.requestLocationUpdates(provider, request, executor, listener)
+                } else {
+                    manager.requestLocationUpdates(provider, 1_000L, 0f, executor, listener)
+                }
+            }
         }
         awaitClose { manager.removeUpdates(listener) }
     }
@@ -419,6 +427,14 @@ private object LiveLocation {
 
     private suspend fun reverseGeocode(context: Context, fix: Location): Address? {
         if (!Geocoder.isPresent()) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return withTimeoutOrNull(geocodeTimeout) {
+                runInterruptible(Dispatchers.IO) {
+                    @Suppress("DEPRECATION")
+                    runCatching { Geocoder(context).getFromLocation(fix.latitude, fix.longitude, 1) }.getOrNull()?.firstOrNull()
+                }
+            }
+        }
         return withTimeoutOrNull(geocodeTimeout) {
             suspendCancellableCoroutine { continuation ->
                 runCatching {

@@ -422,11 +422,10 @@ internal class ResonanceFieldRenderer {
         val dark = frame.dark
         val wc = ResonanceFieldCells.sat(c.wc)
         val we = ResonanceFieldCells.sat(c.we)
-        val shaders = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        if (frame.over < 1f && (!shaders || ground == null)) {
+        if (frame.over < 1f && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ground == null)) {
             groundPaint.color = Color.valueOf(frame.paperR, frame.paperG, frame.paperB, 1f - frame.over).toArgb()
             canvas.drawRect(0f, 0f, width, height, groundPaint)
-        } else if (frame.over < 1f && ground != null) {
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && frame.over < 1f && ground != null) {
             ground.setFloatUniform("k", k)
             ground.setFloatUniform("mc", c.markX, c.markY)
             ground.setFloatUniform("dark", dark)
@@ -458,9 +457,9 @@ internal class ResonanceFieldRenderer {
         }
 
         val markAlpha = frame.visible * (1f - frame.over)
-        if (markAlpha > 0.002f && (!shaders || mark == null)) {
+        if (markAlpha > 0.002f && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || mark == null)) {
             drawPlainMark(canvas, c.markX * k, c.markY * k, MU.toFloat() * k, dark, markAlpha)
-        } else if (markAlpha > 0.002f && mark != null) {
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && markAlpha > 0.002f && mark != null) {
             mark.setFloatUniform("k", k)
             mark.setFloatUniform("mc", c.markX, c.markY)
             mark.setFloatUniform("mu", MU.toFloat())

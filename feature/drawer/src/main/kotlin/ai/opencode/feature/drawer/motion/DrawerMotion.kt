@@ -1,5 +1,6 @@
 package ai.opencode.feature.drawer.motion
 
+import android.os.Build
 import ai.opencode.core.diagnostics.PerfTimeline
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.motion.MotionFrameAction
@@ -203,6 +204,7 @@ object DrawerCorner {
 
     /** The window's bottom corner radius in px (0 on a square display). */
     fun displayRadiusPx(view: android.view.View): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0
         val insets = view.rootWindowInsets ?: return 0
         val left = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius ?: 0
         val right = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)?.radius ?: 0

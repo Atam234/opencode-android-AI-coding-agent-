@@ -330,9 +330,8 @@ fun ResonanceFieldView(scene: ResonanceFieldScene, input: ResonanceFieldInput, m
             .fillMaxSize()
             .clearAndSetSemantics { }
             .drawWithCache {
-                val shaders = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                val ground = if (shaders) RuntimeShader(ResonanceGroundShaderSource) else null
-                val mark = if (shaders) RuntimeShader(ResonanceMarkShaderSource) else null
+                val ground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(ResonanceGroundShaderSource) else null
+                val mark = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(ResonanceMarkShaderSource) else null
                 onDrawBehind {
                     val nanos = frameNanos.longValue
                     renderer.isDark = currentDark

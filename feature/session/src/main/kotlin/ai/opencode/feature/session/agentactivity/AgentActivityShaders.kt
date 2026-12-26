@@ -130,8 +130,9 @@ half4 main(float2 position) {
      * once; a recorded draw keeps the native shader it was recorded with, since every uniform
      * change makes a new native instance.
      */
-    @get:RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    val orbShader: RuntimeShader by lazy { RuntimeShader(ACTIVITY_ORB_FIELD) }
-    @get:RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    val orbPaint: Paint by lazy { Paint().apply { shader = orbShader } }
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    object Orb {
+        val shader = RuntimeShader(ACTIVITY_ORB_FIELD)
+        val paint = Paint().also { it.shader = shader }
+    }
 }

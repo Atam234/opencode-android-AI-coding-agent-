@@ -171,7 +171,7 @@ internal class ConnectionScopeRenderer {
     private val raster = ConnectionTraceRaster()
     private val shader =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(ConnectionScopeShaders.CONNECTION_SCOPE_FRAGMENT) else null
-    private val brush = shader?.let { ShaderBrush(it) }
+    private val brush = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) ShaderBrush(shader) else null
     private var grid: DotScopeGrid? = null
     /** Two fields, alternated per frame, so the render thread never reads one being written. */
     private var fields: List<Pair<Bitmap, BitmapShader>> = emptyList()

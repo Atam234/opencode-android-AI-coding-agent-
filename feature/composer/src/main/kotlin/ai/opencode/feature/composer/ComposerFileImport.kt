@@ -1,5 +1,7 @@
 package ai.opencode.feature.composer
 
+import android.os.ext.SdkExtensions
+import android.os.Build
 import ai.opencode.core.files.ComposerFileStaging
 import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.dependencies.AppContext
@@ -140,7 +142,16 @@ object ComposerUriStaging {
             throw error
         }
         val declared = resolver.getType(source)?.takeIf { it != "application/octet-stream" }
-        val head = runCatching { destination.inputStream().use { it.readNBytes(4096) } }.getOrDefault(ByteArray(0))
+        val head = runCatching { destination.inputStream().use { input ->
+            val buffer = ByteArray(4096)
+            var count = 0
+            while (count < buffer.size) {
+                val read = input.read(buffer, count, buffer.size - count)
+                if (read < 0) break
+                count += read
+            }
+            buffer.copyOf(count)
+        } }.getOrDefault(ByteArray(0))
         return ComposerStagedFile(
             id = id,
             name = fileName,
@@ -161,6 +172,13 @@ object ComposerPickers {
      * when the server takes uploads ([includesVideos]). Needs no storage permission.
      */
     fun photosIntent(maxItems: Int = AttachmentPickerButton.MAX_PHOTO_SELECTION, includesVideos: Boolean): Intent {
+        // Android 11 and 12 have the photo picker only once Google Play has updated their media module.
+        if (SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) < 2) {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            intent.type = if (includesVideos) "*/*" else "image/*"
+            if (includesVideos) intent.putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+            return intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, maxItems > 1)
+        }
         val intent = Intent(MediaStore.ACTION_PICK_IMAGES)
         if (maxItems > 1) intent.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, maxItems)
         if (!includesVideos) intent.type = "image/*"

@@ -1,5 +1,6 @@
 package ai.opencode.core.sound
 
+import android.os.Build
 import ai.opencode.core.R
 import ai.opencode.core.dependencies.AppContext
 import ai.opencode.core.dependencies.DependencyKey
@@ -237,8 +238,10 @@ class SoundEffectsPlayback(
                 override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) =
                     center.post(SoundEffectsEvent.RouteChange())
             }, handler)
-            audioManager.addOnModeChangedListener(handler::post) { mode ->
-                center.post(SoundEffectsEvent.Interruption(began = mode != AudioManager.MODE_NORMAL))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.addOnModeChangedListener(handler::post) { mode ->
+                    center.post(SoundEffectsEvent.Interruption(began = mode != AudioManager.MODE_NORMAL))
+                }
             }
             return playback
         }
