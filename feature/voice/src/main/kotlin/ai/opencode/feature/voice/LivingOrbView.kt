@@ -8,6 +8,7 @@ import android.graphics.BitmapShader
 import android.graphics.ColorSpace
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import android.os.Build
 import android.util.Half
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -20,9 +21,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -147,8 +156,7 @@ fun LivingOrbView(config: LivingOrbConfig, modifier: Modifier = Modifier, isHidd
             .clearAndSetSemantics {},
     ) {
         @Suppress("UNUSED_EXPRESSION") frame
-        val brush = renderer.brush ?: return@Canvas
-        drawRect(brush)
+        renderer.draw(this)
     }
 }
 
@@ -159,7 +167,9 @@ fun LivingOrbView(config: LivingOrbConfig, modifier: Modifier = Modifier, isHidd
  * Android: the cell kernel runs on the CPU and its cells reach the shader as a half-float bitmap.
  */
 class WispOrbRenderer private constructor() {
-    private val shader = RuntimeShader(WispOrbShaders.wispOrbFragment)
+    private val shader =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(WispOrbShaders.wispOrbFragment) else null
+    private var uniforms: WispOrbUniforms? = null
     private val sim = WispOrbSim()
     private var columns = 0
     /** Each cell's fast and slow phosphor for both voices, kept between frames. */
@@ -190,10 +200,14 @@ class WispOrbRenderer private constructor() {
 
     /** New buffers, every LED dark, only when the lattice changes. */
     private fun prepare(next: Int) {
-        if (next == columns && bitmap != null) return
+        if (next == columns && (bitmap != null || shader == null)) return
         val count = max(1, next * next)
         phosphor = FloatArray(count * 4)
         cells = FloatArray(count * WispOrbCells.floatsPerCell)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || shader == null) {
+            columns = next
+            return
+        }
         val texture = createBitmap(max(1, 2 * next), max(1, next), Bitmap.Config.RGBA_F16, hasAlpha = true, colorSpace = ColorSpace.get(ColorSpace.Named.EXTENDED_SRGB))
         bitmap = texture
         pixels = ByteBuffer.allocateDirect(max(1, 2 * next) * max(1, next) * 8).order(ByteOrder.nativeOrder())
@@ -240,6 +254,8 @@ class WispOrbRenderer private constructor() {
             traces[i * 4 + 3] = sim.agentTrace.newestHarmonic(i)
         }
         WispOrbCells.evaluate(uniforms.data, phosphor, traces, cells)
+        this.uniforms = uniforms
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || shader == null) return true
         upload()
         for ((name, slot) in WispOrbShaders.rasterSlots) {
             val o = slot * 4
@@ -247,6 +263,45 @@ class WispOrbRenderer private constructor() {
         }
         if (brush == null) brush = ShaderBrush(shader)
         return true
+    }
+
+    fun draw(scope: DrawScope) {
+        val brush = brush
+        if (brush != null) scope.drawRect(brush) else uniforms?.let { scope.drawDots(it) }
+    }
+
+    /** [WispOrbShaders] in plain circles, for Android versions without `RuntimeShader`. */
+    private fun DrawScope.drawDots(u: WispOrbUniforms) {
+        val view = u[WispOrbUniforms.view]
+        val grid = u[WispOrbUniforms.grid]
+        val clip = u[WispOrbUniforms.clipShape]
+        val muted = u[WispOrbUniforms.mixB][1].coerceIn(0f, 1f)
+        val scale = view[2]
+        val centre = Offset(view[0], view[1])
+        val radius = grid[2] * scale
+        val lens = {
+            drawCircle(lerp(Color(15, 16, 20), Color(26, 14, 16), muted).copy(alpha = 0.94f), radius, centre)
+            val middle = (columns - 1) * 0.5f
+            for (n in 0 until columns * columns) {
+                val c = n * WispOrbCells.floatsPerCell
+                val alpha = cells[c + 2].coerceIn(0f, 1f)
+                if (alpha <= 0f) continue
+                val color = Color(cells[c + 4].coerceIn(0f, 1f), cells[c + 5].coerceIn(0f, 1f), cells[c + 6].coerceIn(0f, 1f))
+                val at = centre + Offset(n % columns - middle, n / columns - middle) * (grid[1] * scale)
+                val halo = cells[c + 3].coerceIn(0f, 1f)
+                val below = ((clip[2] - at.y) / max(clip[3], 1e-3f)).coerceIn(0f, 1f)
+                if (halo > 0f) drawCircle(color.copy(alpha = halo * below), 2 * cells[c] * scale, at)
+                drawCircle(color.copy(alpha = alpha * below), cells[c] * scale, at)
+            }
+            drawCircle(lerp(Color.White.copy(alpha = 0.18f), Color(248, 113, 113, 140), muted), radius, centre, style = Stroke(scale))
+        }
+        if (clip[0] < 0f) {
+            lens()
+        } else {
+            val rect = u[WispOrbUniforms.clipRect]
+            val shape = RoundRect(rect[0], rect[1], rect[2], rect[3], CornerRadius(clip[0]))
+            clipPath(Path().apply { addRoundRect(shape) }) { lens() }
+        }
     }
 
     /**

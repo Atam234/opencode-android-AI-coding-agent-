@@ -12,6 +12,8 @@ import androidx.core.graphics.createBitmap
 import android.graphics.BitmapShader
 import android.graphics.ColorSpace
 import android.graphics.RuntimeShader
+import android.os.Build
+import androidx.annotation.RequiresApi
 import android.graphics.Shader
 import android.util.Half
 import androidx.compose.foundation.Canvas
@@ -88,6 +90,7 @@ fun DotScopeView(
     val isDark = OpenCodeTheme.colors.isDark
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val isCovered = LocalDotScopeCovered.current
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val scope = remember { DotScopeRenderer.make() } ?: return
     val density = LocalDensity.current.density
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -165,6 +168,7 @@ object DotScopePalette {
  * packing run on Default. The mutex covers both, so frames never advance the simulation or reuse
  * its buffer concurrently.
  */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 class DotScopeRenderer private constructor() {
     private var simulation = DotScopeSimulation()
     private var lastFrame: Double? = null
@@ -366,7 +370,7 @@ class DotScopeRenderer private constructor() {
          * at most once a launch.
          */
         fun prepare() {
-            if (prepared) return
+            if (prepared || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
             prepared = true
             Thread { runCatching { RuntimeShader(DotScopeShaders.dotScopeFragment) } }.start()
         }

@@ -271,10 +271,12 @@ private fun SettingsRootPage(store: SettingsStore) {
                     push(SettingsPage.Appearance)
                 }
                 SettingsDivider(inset = true)
-                SettingsRow(stringResource(R.string.settings_language_title), "globe", SettingsTint.Blue, modifier = returnFocus.on(SettingsPage.Language)) {
-                    push(SettingsPage.Language)
+                if (AppLanguageClient.isAvailable) {
+                    SettingsRow(stringResource(R.string.settings_language_title), "globe", SettingsTint.Blue, modifier = returnFocus.on(SettingsPage.Language)) {
+                        push(SettingsPage.Language)
+                    }
+                    SettingsDivider(inset = true)
                 }
-                SettingsDivider(inset = true)
                 SettingsRow(stringResource(R.string.settings_sessions_title), "bubble.left.fill", SettingsTint.Blue, modifier = returnFocus.on(SettingsPage.Sessions)) { push(SettingsPage.Sessions) }
                 if (ExperimentalFeature.hideModels.isActive(hideModels)) {
                     SettingsDivider(inset = true)

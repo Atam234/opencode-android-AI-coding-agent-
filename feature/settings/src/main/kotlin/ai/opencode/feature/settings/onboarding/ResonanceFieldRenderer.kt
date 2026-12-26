@@ -3,8 +3,10 @@ package ai.opencode.feature.settings.onboarding
 import ai.opencode.core.tuning.AnimationTimeScale
 import ai.opencode.core.tuning.TunableSpring
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RuntimeShader
+import android.os.Build
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -368,8 +370,8 @@ internal class ResonanceFieldRenderer {
      */
     fun draw(
         canvas: Canvas,
-        ground: RuntimeShader,
-        mark: RuntimeShader,
+        ground: RuntimeShader?,
+        mark: RuntimeShader?,
         scene: ResonanceFieldScene,
         now: Double,
         width: Float,
@@ -414,13 +416,17 @@ internal class ResonanceFieldRenderer {
         worker = null
     }
 
-    private fun drawFrame(canvas: Canvas, frame: ResonanceFieldFrame, ground: RuntimeShader, mark: RuntimeShader, width: Float, height: Float) {
+    private fun drawFrame(canvas: Canvas, frame: ResonanceFieldFrame, ground: RuntimeShader?, mark: RuntimeShader?, width: Float, height: Float) {
         val c = frame.cells
         val k = frame.density
         val dark = frame.dark
         val wc = ResonanceFieldCells.sat(c.wc)
         val we = ResonanceFieldCells.sat(c.we)
-        if (frame.over < 1f) {
+        val shaders = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        if (frame.over < 1f && (!shaders || ground == null)) {
+            groundPaint.color = Color.valueOf(frame.paperR, frame.paperG, frame.paperB, 1f - frame.over).toArgb()
+            canvas.drawRect(0f, 0f, width, height, groundPaint)
+        } else if (frame.over < 1f && ground != null) {
             ground.setFloatUniform("k", k)
             ground.setFloatUniform("mc", c.markX, c.markY)
             ground.setFloatUniform("dark", dark)
@@ -452,7 +458,9 @@ internal class ResonanceFieldRenderer {
         }
 
         val markAlpha = frame.visible * (1f - frame.over)
-        if (markAlpha > 0.002f) {
+        if (markAlpha > 0.002f && (!shaders || mark == null)) {
+            drawPlainMark(canvas, c.markX * k, c.markY * k, MU.toFloat() * k, dark, markAlpha)
+        } else if (markAlpha > 0.002f && mark != null) {
             mark.setFloatUniform("k", k)
             mark.setFloatUniform("mc", c.markX, c.markY)
             mark.setFloatUniform("mu", MU.toFloat())
@@ -474,6 +482,18 @@ internal class ResonanceFieldRenderer {
             val reachY = (2.5f * MU.toFloat() + MARK_GLOW) * k
             canvas.drawRect(cx - reachX, cy - reachY, cx + reachX, cy + reachY, markPaint)
         }
+    }
+
+    /** The mark's 4×5 frame and its 2×2 block, for Android versions without `RuntimeShader`. */
+    private fun drawPlainMark(canvas: Canvas, x: Float, y: Float, unit: Float, dark: Float, alpha: Float) {
+        val ink = if (dark > 0.5f) 0.95f else 0.1f
+        markPaint.color = Color.valueOf(ink, ink, ink, alpha).toArgb()
+        canvas.drawRect(x - 2 * unit, y - 2.5f * unit, x + 2 * unit, y - 1.5f * unit, markPaint)
+        canvas.drawRect(x - 2 * unit, y + 1.5f * unit, x + 2 * unit, y + 2.5f * unit, markPaint)
+        canvas.drawRect(x - 2 * unit, y - 1.5f * unit, x - unit, y + 1.5f * unit, markPaint)
+        canvas.drawRect(x + unit, y - 1.5f * unit, x + 2 * unit, y + 1.5f * unit, markPaint)
+        markPaint.color = Color.valueOf(ink, ink, ink, alpha * 0.35f).toArgb()
+        canvas.drawRect(x - unit, y - 0.5f * unit, x + unit, y + 1.5f * unit, markPaint)
     }
 
     companion object {

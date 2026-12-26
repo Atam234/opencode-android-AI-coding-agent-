@@ -23,7 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
+import android.os.Build
 import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.media3.common.Player
@@ -87,7 +89,7 @@ internal class AgentFilePictureInPicture(private val activity: ComponentActivity
     fun attach() {
         player.addListener(listener)
         activity.addOnPictureInPictureModeChangedListener(modeListener)
-        activity.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(activity, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
         update()
     }
 
@@ -98,7 +100,7 @@ internal class AgentFilePictureInPicture(private val activity: ComponentActivity
         // The activity's params outlive the page: nothing starts PiP once the video is gone.
         if (isSupported) {
             runCatching {
-                activity.setPictureInPictureParams(PictureInPictureParams.Builder().setAutoEnterEnabled(false).setActions(emptyList()).build())
+                activity.setPictureInPictureParams(PictureInPictureParams.Builder().autoEnter(false).setActions(emptyList()).build())
             }
         }
     }
@@ -116,11 +118,18 @@ internal class AgentFilePictureInPicture(private val activity: ComponentActivity
             .onFailure { AppLog.app.notice { "Agent file PiP params: ${it::class.java.simpleName}" } }
     }
 
+    /** Before Android 12 only the controls' button starts it. */
+    private fun PictureInPictureParams.Builder.autoEnter(enabled: Boolean) = apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            setAutoEnterEnabled(enabled)
+            setSeamlessResizeEnabled(true)
+        }
+    }
+
     private fun params(): PictureInPictureParams {
         val builder = PictureInPictureParams.Builder()
             // Like AVKit's, the window follows the playing video home.
-            .setAutoEnterEnabled(player.isPlaying)
-            .setSeamlessResizeEnabled(true)
+            .autoEnter(player.isPlaying)
             .setActions(listOf(playPauseAction()))
         aspectRatio()?.let(builder::setAspectRatio)
         videoFrame?.let { frame ->

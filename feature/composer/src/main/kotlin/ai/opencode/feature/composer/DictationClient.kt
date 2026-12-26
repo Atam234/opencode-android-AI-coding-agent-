@@ -217,6 +217,10 @@ sealed class DictationError(val errorDescription: String) : Exception(errorDescr
     class Recognizer(val code: Int) : DictationError(localized(R.string.composer_dictation_recognizer_failed, code))
 }
 
+/** Dictation hands the recognizer its own recording, which Android accepts from 13 on. */
+val isDictationSupported: Boolean
+    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
 /** A warm-up load found the on-device language not installed: the first press installs it. */
 class DictationModelNotInstalled : Exception("The dictation language isn’t installed yet")
 
@@ -448,6 +452,7 @@ private class SpeechSetup(private val context: Context) {
      */
     private suspend fun setup(install: Boolean): Language = mutex.withLock {
         resolved?.let { return it }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) throw DictationError.LocaleUnsupported()
         val onDevice = withContext(Dispatchers.Main) { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }
         val available = withContext(Dispatchers.Main) { SpeechRecognizer.isRecognitionAvailable(context) }
         if (!onDevice && !available) throw DictationError.LocaleUnsupported()

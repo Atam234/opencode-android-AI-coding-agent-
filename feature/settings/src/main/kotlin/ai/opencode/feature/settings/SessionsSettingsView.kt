@@ -1,5 +1,6 @@
 package ai.opencode.feature.settings
 
+import android.os.Build
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.experiments.key
 import ai.opencode.core.sharing.ExperimentalFeature
@@ -70,11 +71,13 @@ fun SessionsSettingsView(store: SettingsStore) {
                 checked = agentSelection,
                 onCheckedChange = { send(HomeSettingsFeature.Action.AgentSelectionChanged(it)) },
             )
-            SettingsToggleRow(
-                stringResource(R.string.settings_sessions_dictation),
-                checked = dictation,
-                onCheckedChange = { send(HomeSettingsFeature.Action.DictationChanged(it)) },
-            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                SettingsToggleRow(
+                    stringResource(R.string.settings_sessions_dictation),
+                    checked = dictation,
+                    onCheckedChange = { send(HomeSettingsFeature.Action.DictationChanged(it)) },
+                )
+            }
         }
         settingsSection(key = "transcript", header = transcriptHeader) {
             VerbosityRow(verbosity) { send(HomeSettingsFeature.Action.TranscriptVerbosityChanged(it)) }

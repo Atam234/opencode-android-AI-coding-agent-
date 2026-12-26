@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.lifecycle.Lifecycle
@@ -166,8 +169,9 @@ internal class ConnectionScopeRenderer {
     var highContrast = false
 
     private val raster = ConnectionTraceRaster()
-    private val shader = RuntimeShader(ConnectionScopeShaders.CONNECTION_SCOPE_FRAGMENT)
-    private val brush = ShaderBrush(shader)
+    private val shader =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(ConnectionScopeShaders.CONNECTION_SCOPE_FRAGMENT) else null
+    private val brush = shader?.let { ShaderBrush(it) }
     private var grid: DotScopeGrid? = null
     /** Two fields, alternated per frame, so the render thread never reads one being written. */
     private var fields: List<Pair<Bitmap, BitmapShader>> = emptyList()
@@ -194,7 +198,7 @@ internal class ConnectionScopeRenderer {
             fields = List(2) {
                 val bitmap = Bitmap.createBitmap(next.columns, next.rows, Bitmap.Config.ARGB_8888)
                 bitmap to BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-                    filterMode = BitmapShader.FILTER_MODE_NEAREST
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) filterMode = BitmapShader.FILTER_MODE_NEAREST
                 }
             }
             frameIndex = 0
@@ -225,6 +229,10 @@ internal class ConnectionScopeRenderer {
         }
 
         raster.render(monitor.health, grid, now, elapsed, isStill, highContrast, pixels)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || shader == null || brush == null) {
+            scope.drawDots(grid, palette)
+            return
+        }
         bitmap.setPixels(pixels, 0, grid.columns, 0, 0, grid.columns, grid.rows)
         shader.setInputShader("field", fieldShader)
 
@@ -238,6 +246,38 @@ internal class ConnectionScopeRenderer {
         shader.setFloatUniform("alertTint", palette.alert.r, palette.alert.g, palette.alert.b, palette.alert.a)
         shader.setFloatUniform("alertCore", palette.alertCore.r, palette.alertCore.g, palette.alertCore.b, palette.alertCore.a)
         scope.drawRect(brush)
+    }
+
+    /** [ConnectionScopeShaders] in plain circles, for Android versions without `RuntimeShader`. */
+    private fun DrawScope.drawDots(grid: DotScopeGrid, palette: ScopePalette) {
+        val (main, mainCore) = trace ?: return
+        val unlit = (if (isDark) 0.06f else 0.075f) * (if (highContrast) 1.3f else 1f)
+        val top = if (isDark) 0.96f else 1f
+        for (row in 0 until grid.rows) {
+            for (column in 0 until grid.columns) {
+                val pixel = pixels[row * grid.columns + column]
+                val red = (pixel shr 16 and 0xFF) / 255f * FIELD_SCALE
+                val light = (pixel shr 8 and 0xFF) / 255f * FIELD_SCALE
+                val total = red + light
+                val level = 1 - (1 - min(red, 1f)) * (1 - min(light, 1f))
+                val x = grid.originX + (column + 0.5f) * grid.pitch
+                val y = grid.originY + (row + 0.5f) * grid.pitch
+                val edge = ((min(x, size.width - x) / density - windowInset) / windowFade).coerceIn(0f, 1f)
+                val rim = ((min(y, size.height - y) / density - 2f) / 4.5f).coerceIn(0f, 1f)
+                val alpha = (unlit + (top - unlit) * level) * edge * rim
+                if (alpha < 0.004f) continue
+                val core = (level * level * 1.1f).coerceIn(0f, 0.9f)
+                val own = if (total > 0.02f) red / total else 0f
+                val tint = main + (mainCore - main) * core
+                val alert = palette.alert + (palette.alertCore - palette.alert) * core
+                val color = tint + (alert - tint) * own
+                drawCircle(
+                    Color(color.r.coerceIn(0f, 1f), color.g.coerceIn(0f, 1f), color.b.coerceIn(0f, 1f), alpha.coerceIn(0f, 1f)),
+                    (0.25f + 0.17f * sqrt(level)) * grid.pitch,
+                    Offset(x, y),
+                )
+            }
+        }
     }
 }
 

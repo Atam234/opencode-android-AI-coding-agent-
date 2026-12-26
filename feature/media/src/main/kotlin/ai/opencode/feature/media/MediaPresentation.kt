@@ -1,5 +1,6 @@
 package ai.opencode.feature.media
 
+import ai.opencode.core.ui.registerBackCallback
 import ai.opencode.core.store.Store
 
 import ai.opencode.core.motion.Motion
@@ -17,7 +18,6 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.window.BackEvent
 import android.window.OnBackAnimationCallback
-import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -1560,9 +1560,8 @@ internal fun MediaBackHandler(enabled: Boolean, onBack: () -> Unit) {
     val currentOnBack by rememberUpdatedState(onBack)
     DisposableEffect(activity, enabled) {
         if (!enabled) return@DisposableEffect onDispose { }
-        val callback = OnBackInvokedCallback { currentOnBack() }
-        activity.onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
-        onDispose { activity.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(callback) }
+        val unregister = activity.registerBackCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY) { currentOnBack() }
+        onDispose { unregister() }
     }
 }
 
@@ -1586,10 +1585,12 @@ internal fun MediaPredictiveBackHandler(
     val currentOnInvoked by rememberUpdatedState(onInvoked)
     DisposableEffect(activity, enabled) {
         if (!enabled) return@DisposableEffect onDispose { }
-        // Android 13 reports no gesture progress to apps, so back there only dismisses.
-        val callback = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            OnBackInvokedCallback { currentOnInvoked() }
-        } else object : OnBackAnimationCallback {
+        // Before Android 14 apps hear no gesture progress, so back there only dismisses.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val unregister = activity.registerBackCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY) { currentOnInvoked() }
+            return@DisposableEffect onDispose { unregister() }
+        }
+        val callback = object : OnBackAnimationCallback {
             override fun onBackStarted(backEvent: BackEvent) {
                 currentOnStarted()
             }

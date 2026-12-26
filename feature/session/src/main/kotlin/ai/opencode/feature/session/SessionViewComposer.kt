@@ -1,5 +1,6 @@
 package ai.opencode.feature.session
 
+import ai.opencode.feature.composer.isDictationSupported
 import ai.opencode.core.strings.localized
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.Motion
@@ -577,7 +578,7 @@ fun SessionComposer(
         reducedMotion = reducedMotion,
         returnKeySends = returnKeySends,
         agentSelection = agentSelection,
-        showsMic = showsMic,
+        showsMic = showsMic && isDictationSupported,
         autocomplete = autocomplete,
         focus = {
             // The field follows `messageFieldFocused` (iOS `focusComposer()`); the keyboard comes up even if it already had focus.

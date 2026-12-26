@@ -54,7 +54,7 @@ fun OpenCodeTheme(
     // A wallpaper change arrives as a configuration change.
     val configuration = LocalConfiguration.current
     val dynamicScheme: ColorScheme? = remember(theme, isDark, context, configuration) {
-        if (theme == AppTheme.System) DynamicSystemTheme.colorScheme(context, isDark) else null
+        if (theme == AppTheme.System && DynamicSystemTheme.isAvailable) DynamicSystemTheme.colorScheme(context, isDark) else null
     }
     val colors = remember(theme, isDark, highContrast, strongBorders, dynamicScheme) {
         if (dynamicScheme != null) {

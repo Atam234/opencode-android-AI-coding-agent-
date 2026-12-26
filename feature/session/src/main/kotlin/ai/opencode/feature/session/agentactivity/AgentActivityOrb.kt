@@ -1,5 +1,9 @@
 package ai.opencode.feature.session.agentactivity
 
+import android.os.Build
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
@@ -7,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -190,6 +195,48 @@ object AgentActivityOrb {
 
     private val scratch = Packed()
 
+    /** [AgentActivityShaders.ACTIVITY_ORB_FIELD] in plain circles, for Android versions without `RuntimeShader`. */
+    private fun DrawScope.drawPacked(p: Packed) {
+        val origin = p.header0[0]
+        val pitch = p.header0[2]
+        val dark = p.header1[2] > 0.5f
+        val unlit = p.header1[3]
+        val centre = Offset(origin + 3.5f * pitch, origin + 3.5f * pitch)
+        val glow = min(1f, p.header1[0]) * p.header1[1]
+        if (glow > 1e-3f) {
+            val color = Color(p.glowRGB[0], p.glowRGB[1], p.glowRGB[2])
+            val reach = 5.5f * pitch
+            drawCircle(
+                Brush.radialGradient(
+                    0f to color.copy(alpha = glow), 0.4f to color.copy(alpha = glow * 0.61f), 0.8f to color.copy(alpha = glow * 0.14f),
+                    1f to color.copy(alpha = 0f), center = centre, radius = reach,
+                ),
+                reach,
+                centre,
+            )
+        }
+        for (i in 0 until 49) {
+            val base = i * 4
+            val dotSize = p.cells[base + 3]
+            if (dotSize <= 0f) continue
+            val light = p.cells[base].coerceIn(0f, 1f)
+            val fresh = p.cells[base + 1].coerceIn(0f, 1f)
+            val accent = p.cells[base + 2].coerceIn(0f, 1f)
+            val lit = ((light - 0.03f) / 0.17f).coerceIn(0f, 1f)
+            val shrink = 1f - 0.18f * (1f - fresh) * lit
+            val radius = (0.25f + 0.17f * light.pow(0.6f)) * shrink * pitch * dotSize
+            val alpha = unlit + ((if (dark) 0.96f else 1f) - unlit) * light.pow((if (dark) 0.9f else 0.75f) * (1.4f - 0.4f * fresh))
+            val core = (light * light * 1.1f).coerceIn(0f, 0.9f) * (0.3f + 0.7f * fresh)
+            fun channel(c: Int): Float {
+                val neutral = p.neutral[c] + (p.neutralCore[c] - p.neutral[c]) * core
+                val tinted = p.accent[c] + (p.accentCore[c] - p.accent[c]) * core
+                return (neutral + (tinted - neutral) * accent).coerceIn(0f, 1f)
+            }
+            val dot = Offset(origin + (i % 7 + 0.5f) * pitch, origin + (i / 7 + 0.5f) * pitch)
+            drawCircle(Color(channel(0), channel(1), channel(2), alpha.coerceIn(0f, 1f)), radius, dot)
+        }
+    }
+
     /**
      * Draws [field] centred on this scope's square layout box, its glow spilling [margin] past it.
      * Nothing when [field] is null. Main thread only (shared shader).
@@ -201,6 +248,10 @@ object AgentActivityOrb {
         val m = margin(sizeDp) * density
         val side = box + 2 * m
         val packed = pack(field, cells, area = side, size = sizeDp, density = density, dark = dark, out = scratch)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            translate((size.width - box) / 2 - m, (size.height - box) / 2 - m) { drawPacked(packed) }
+            return
+        }
         val shader = AgentActivityShaders.orbShader
         shader.setFloatUniform("header0", packed.header0)
         shader.setFloatUniform("header1", packed.header1)
