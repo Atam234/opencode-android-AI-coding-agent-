@@ -133,4 +133,12 @@ echo "ADDRESS:  https://$CODESPACE_NAME-4096.app.github.dev"
 echo "USERNAME: opencode"
 echo "PASSWORD: nasa $DIR/password"
 echo
-echo "Huling hakbang: i-Rebuild ang Codespace (Command Palette → Codespaces: Rebuild Container)."
+if ! grep -qF "$DIR/start.sh" "$CONFIG"; then
+  echo "Idagdag muna ang linya sa itaas, tapos patakbuhin ulit ito."
+  exit 1
+fi
+echo "Ire-rebuild na ang Codespace. Mapuputol ang Terminal na ito, at normal iyon."
+if ! GH_TOKEN="$(cat "$DIR/github-token")" gh codespace rebuild -c "$CODESPACE_NAME"; then
+  echo "Hindi na-rebuild. Gawin nang mano-mano: Command Palette → Codespaces: Rebuild Container."
+  exit 1
+fi

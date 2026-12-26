@@ -62,7 +62,8 @@ Kapag nakaayos ito, bubuksan ng app ang Codespace pagbukas mo ng Augop.47, at ih
    ```
 
    Itatanong nito ang password ng server (ilagay ang ginagamit na ng app) at ang token.
-3. **I-rebuild ang Codespace:** Command Palette → **Codespaces: Rebuild Container**.
+3. **Hintayin ang rebuild.** Kusa itong gagawin ng script. Kung sabihin nitong hindi na-rebuild:
+   Command Palette → **Codespaces: Rebuild Container**.
 4. **Sa app:** **Settings → Start Automatically** → i-paste ang parehong token → **Save**.
 
 Nasa `/workspaces/.augop` ang password, token, chat at log, kaya hindi nabubura sa rebuild. Mabubura
