@@ -5,7 +5,6 @@ import ai.opencode.core.dependencies.Dependency
 import ai.opencode.core.diagnostics.HidesFromScreenshots
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
-import ai.opencode.core.sharing.Shared
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
@@ -44,7 +43,6 @@ import androidx.compose.ui.unit.dp
 /** Settings › Start Automatically: the GitHub token that starts and stops the server's Codespace. */
 class CodespaceFeature : Reducer<CodespaceFeature.State, CodespaceFeature.Action> {
     data class State(
-        val gitHubToken: Shared<String?> = shared(ServerSharedKeys.gitHubToken),
         /** The server the dialog is open for. */
         val server: OpenCodeServer? = null,
         val isSaving: Boolean = false,
@@ -94,11 +92,11 @@ class CodespaceFeature : Reducer<CodespaceFeature.State, CodespaceFeature.Action
                 Reduced(state.copy(isSaving = false, error = action.error))
             } else {
                 haptics.play(Haptic.success)
-                state.gitHubToken.set(action.token)
+                shared(ServerSharedKeys.gitHubToken).set(action.token)
                 Reduced(state.copy(server = null, isSaving = false))
             }
         Action.RemoveTapped -> {
-            state.gitHubToken.set(null)
+            shared(ServerSharedKeys.gitHubToken).set(null)
             Reduced(state.copy(server = null, isSaving = false, error = null), Effect.cancel(VerifyID))
         }
     }

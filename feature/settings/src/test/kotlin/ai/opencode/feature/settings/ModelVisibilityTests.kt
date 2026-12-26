@@ -2,7 +2,6 @@ package ai.opencode.feature.settings
 
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.sharing.SharedStore
-import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.feature.settings.ModelVisibilityFeature.Action
@@ -126,21 +125,22 @@ class ModelVisibilityTests {
     /** Android only: Settings › Start Automatically. */
     @Test fun aGitHubTokenIsSavedOnlyOnceItWorks() = runTest {
         var failure: OpenCodeClientError? = OpenCodeClientError("No")
-        val token = SettingsTestShared().read { shared(ServerSharedKeys.gitHubToken) }
-        val store = TestStore(CodespaceFeature.State(gitHubToken = token), CodespaceFeature(), this) {
+        val shared = SettingsTestShared()
+        val store = TestStore(CodespaceFeature.State(), CodespaceFeature(), this) {
+            this[SharedStore] = shared.store
             this[CodespacesClient] = CodespacesClient.testValue.copy(verify = { _, _ -> failure?.let { throw it } })
             this[HapticsClient] = HapticsRecorder().client
         }
         store.send(CodespaceFeature.Action.Opened(server)) { it.copy(server = server) }
         store.send(CodespaceFeature.Action.SaveTapped(" ghp_1 ")) { it.copy(isSaving = true) }
         store.receive(CodespaceFeature.Action.Verified("ghp_1", "No")) { it.copy(isSaving = false, error = "No") }
-        assertEquals(null, token.value)
+        assertEquals(null, shared.get(ServerSharedKeys.gitHubToken))
         failure = null
         store.send(CodespaceFeature.Action.SaveTapped("ghp_1")) { it.copy(isSaving = true, error = null) }
         store.receive(CodespaceFeature.Action.Verified("ghp_1", null)) { it.copy(server = null, isSaving = false) }
-        assertEquals("ghp_1", token.value)
+        assertEquals("ghp_1", shared.get(ServerSharedKeys.gitHubToken))
         store.send(CodespaceFeature.Action.RemoveTapped)
-        assertEquals(null, token.value)
+        assertEquals(null, shared.get(ServerSharedKeys.gitHubToken))
         store.finish()
     }
 
