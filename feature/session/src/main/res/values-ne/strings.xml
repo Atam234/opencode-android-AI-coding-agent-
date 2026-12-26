@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">चयन गरिएको</string>
     <string name="session_project_picker_title">परियोजना</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub रिपोजिटरीहरू</string>
+    <string name="session_github_scope_message">सेटिङमा सुरक्षित GitHub टोकन प्रयोग गर्छ। निजी रिपोजिटरी र पुस गर्न “repo” स्कोप चाहिन्छ।</string>
+    <string name="session_github_failed_title">GitHub मा पुग्न सकिएन</string>
     <string name="session_folder_select_description">फोल्डर चयन गर्नुहोस्</string>
     <string name="session_folder_path_description">पथ</string>
     <string name="session_folder_title">फोल्डर</string>

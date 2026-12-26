@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">เลือกแล้ว</string>
     <string name="session_project_picker_title">โปรเจกต์</string>
     <!-- Folder browser -->
+    <string name="session_github_title">ที่เก็บ GitHub</string>
+    <string name="session_github_scope_message">ใช้โทเค็น GitHub ที่บันทึกไว้ในการตั้งค่า ที่เก็บส่วนตัวและการ push ต้องมีสิทธิ์ “repo”</string>
+    <string name="session_github_failed_title">เชื่อมต่อ GitHub ไม่ได้</string>
     <string name="session_folder_select_description">เลือกโฟลเดอร์</string>
     <string name="session_folder_path_description">เส้นทาง</string>
     <string name="session_folder_title">โฟลเดอร์</string>

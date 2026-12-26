@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">បានជ្រើសរើស</string>
     <string name="session_project_picker_title">គម្រោង</string>
     <!-- Folder browser -->
+    <string name="session_github_title">ឃ្លាំង GitHub</string>
+    <string name="session_github_scope_message">ប្រើ GitHub token ដែលបានរក្សាទុកក្នុងការកំណត់។ ឃ្លាំងឯកជន និងការ push ត្រូវការសិទ្ធិ “repo”។</string>
+    <string name="session_github_failed_title">មិនអាចភ្ជាប់ទៅ GitHub បានទេ</string>
     <string name="session_folder_select_description">ជ្រើសរើសថត</string>
     <string name="session_folder_path_description">ផ្លូវ</string>
     <string name="session_folder_title">ថត</string>

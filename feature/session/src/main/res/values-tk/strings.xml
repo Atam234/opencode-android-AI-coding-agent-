@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Saýlanan</string>
     <string name="session_project_picker_title">Taslama</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub ammarlary</string>
+    <string name="session_github_scope_message">Sazlamalarda saklanan GitHub tokenini ulanýar. Şahsy ammarlar we push üçin “repo” rugsady gerek.</string>
+    <string name="session_github_failed_title">GitHub-a birigip bolmady</string>
     <string name="session_folder_select_description">Papkany saýlaň</string>
     <string name="session_folder_path_description">Ýol</string>
     <string name="session_folder_title">Papka</string>

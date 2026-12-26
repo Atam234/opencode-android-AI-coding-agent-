@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Избран</string>
     <string name="session_project_picker_title">Проект</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Хранилища в GitHub</string>
+    <string name="session_github_scope_message">Използва GitHub токена, запазен в Настройки. За частни хранилища и push е нужен обхват „repo“.</string>
+    <string name="session_github_failed_title">Няма връзка с GitHub</string>
     <string name="session_folder_select_description">Изберете папка</string>
     <string name="session_folder_path_description">Път</string>
     <string name="session_folder_title">Папка</string>

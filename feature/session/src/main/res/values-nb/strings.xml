@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Valgt</string>
     <string name="session_project_picker_title">Prosjekt</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-repositorier</string>
+    <string name="session_github_scope_message">Bruker GitHub-tokenet som er lagret i Innstillinger. Private repositorier og push krever «repo»-tilgang.</string>
+    <string name="session_github_failed_title">Kunne ikke nå GitHub</string>
     <string name="session_folder_select_description">Velg mappe</string>
     <string name="session_folder_path_description">Sti</string>
     <string name="session_folder_title">Mappe</string>

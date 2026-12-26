@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Seçilib</string>
     <string name="session_project_picker_title">Layihə</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub repozitoriyaları</string>
+    <string name="session_github_scope_message">Ayarlarda saxlanmış GitHub tokenindən istifadə edir. Şəxsi repozitoriyalar və push üçün “repo” icazəsi lazımdır.</string>
+    <string name="session_github_failed_title">GitHub-a qoşulmaq olmadı</string>
     <string name="session_folder_select_description">Qovluğu seçin</string>
     <string name="session_folder_path_description">Yol</string>
     <string name="session_folder_title">Qovluq</string>

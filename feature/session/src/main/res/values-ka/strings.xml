@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">არჩეულია</string>
     <string name="session_project_picker_title">პროექტი</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-ის რეპოზიტორიები</string>
+    <string name="session_github_scope_message">იყენებს პარამეტრებში შენახულ GitHub-ის ტოკენს. პირად რეპოზიტორიებსა და push-ს სჭირდება „repo“ უფლება.</string>
+    <string name="session_github_failed_title">GitHub-თან დაკავშირება ვერ მოხერხდა</string>
     <string name="session_folder_select_description">აირჩიე საქაღალდე</string>
     <string name="session_folder_path_description">ბილიკი</string>
     <string name="session_folder_title">საქაღალდე</string>

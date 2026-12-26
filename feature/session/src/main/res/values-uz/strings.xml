@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Tanlangan</string>
     <string name="session_project_picker_title">Loyiha</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub repozitoriylari</string>
+    <string name="session_github_scope_message">Sozlamalarda saqlangan GitHub tokenidan foydalanadi. Shaxsiy repozitoriylar va push uchun “repo” ruxsati kerak.</string>
+    <string name="session_github_failed_title">GitHub bilan bog‘lanib bo‘lmadi</string>
     <string name="session_folder_select_description">Jildni tanlang</string>
     <string name="session_folder_path_description">Yo‘l</string>
     <string name="session_folder_title">Jild</string>

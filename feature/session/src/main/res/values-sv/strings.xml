@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Vald</string>
     <string name="session_project_picker_title">Projekt</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-repositorier</string>
+    <string name="session_github_scope_message">Använder GitHub-token som sparats i Inställningar. Privata repositorier och push kräver behörigheten ”repo”.</string>
+    <string name="session_github_failed_title">Det gick inte att nå GitHub</string>
     <string name="session_folder_select_description">Välj mapp</string>
     <string name="session_folder_path_description">Sökväg</string>
     <string name="session_folder_title">Mapp</string>

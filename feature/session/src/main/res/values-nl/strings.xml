@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Geselecteerd</string>
     <string name="session_project_picker_title">Project</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-repository’s</string>
+    <string name="session_github_scope_message">Gebruikt het GitHub-token dat in Instellingen is bewaard. Privérepository’s en pushen vereisen de scope ‘repo’.</string>
+    <string name="session_github_failed_title">GitHub is niet bereikbaar</string>
     <string name="session_folder_select_description">Selecteer map</string>
     <string name="session_folder_path_description">Pad</string>
     <string name="session_folder_title">Map</string>

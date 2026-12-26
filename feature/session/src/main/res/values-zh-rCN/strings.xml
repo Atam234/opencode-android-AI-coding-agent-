@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">已选择</string>
     <string name="session_project_picker_title">项目</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub 仓库</string>
+    <string name="session_github_scope_message">使用“设置”中保存的 GitHub 令牌。私有仓库和推送需要“repo”权限。</string>
+    <string name="session_github_failed_title">无法连接 GitHub</string>
     <string name="session_folder_select_description">选择文件夹</string>
     <string name="session_folder_path_description">路径</string>
     <string name="session_folder_title">文件夹</string>

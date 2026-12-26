@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Интихобшуда</string>
     <string name="session_project_picker_title">Лоиҳа</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Репозиторияҳои GitHub</string>
+    <string name="session_github_scope_message">Токени GitHub-ро, ки дар Танзимот нигоҳ дошта шудааст, истифода мебарад. Барои репозиторияҳои хусусӣ ва push иҷозати “repo” лозим аст.</string>
+    <string name="session_github_failed_title">Ба GitHub пайваст шудан нашуд</string>
     <string name="session_folder_select_description">Папкаро интихоб кунед</string>
     <string name="session_folder_path_description">Масир</string>
     <string name="session_folder_title">Папка</string>

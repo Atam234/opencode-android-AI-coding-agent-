@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Seçili</string>
     <string name="session_project_picker_title">Proje</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub Depoları</string>
+    <string name="session_github_scope_message">Ayarlar’da kayıtlı GitHub belirtecini kullanır. Özel depolar ve push için “repo” kapsamı gerekir.</string>
+    <string name="session_github_failed_title">GitHub’a Ulaşılamadı</string>
     <string name="session_folder_select_description">Klasör seç</string>
     <string name="session_folder_path_description">Yol</string>
     <string name="session_folder_title">Klasör</string>

@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">තෝරා ඇත</string>
     <string name="session_project_picker_title">ව්යාපෘතිය</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub ගබඩා</string>
+    <string name="session_github_scope_message">සැකසීම්වල සුරැකි GitHub ටෝකනය භාවිත කරයි. පුද්ගලික ගබඩා සහ push කිරීමට “repo” අවසරය අවශ්‍යයි.</string>
+    <string name="session_github_failed_title">GitHub වෙත සම්බන්ධ විය නොහැකි විය</string>
     <string name="session_folder_select_description">ෆෝල්ඩරය තෝරන්න</string>
     <string name="session_folder_path_description">මාර්ගය</string>
     <string name="session_folder_title">ෆෝල්ඩරය</string>

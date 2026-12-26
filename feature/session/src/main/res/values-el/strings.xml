@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Επιλεγμένο</string>
     <string name="session_project_picker_title">Έργο</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Αποθετήρια GitHub</string>
+    <string name="session_github_scope_message">Χρησιμοποιεί το token GitHub που είναι αποθηκευμένο στις Ρυθμίσεις. Τα ιδιωτικά αποθετήρια και το push απαιτούν την εμβέλεια «repo».</string>
+    <string name="session_github_failed_title">Δεν ήταν δυνατή η σύνδεση με το GitHub</string>
     <string name="session_folder_select_description">Επιλογή φακέλου</string>
     <string name="session_folder_path_description">Διαδρομή</string>
     <string name="session_folder_title">Φάκελος</string>

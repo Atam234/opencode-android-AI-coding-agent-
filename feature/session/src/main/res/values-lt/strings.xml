@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Pasirinktas</string>
     <string name="session_project_picker_title">Projektas</string>
     <!-- Folder browser -->
+    <string name="session_github_title">„GitHub“ saugyklos</string>
+    <string name="session_github_scope_message">Naudojamas nustatymuose išsaugotas „GitHub“ prieigos raktas. Privačioms saugykloms ir „push“ reikia „repo“ teisės.</string>
+    <string name="session_github_failed_title">Nepavyko pasiekti „GitHub“</string>
     <string name="session_folder_select_description">Pasirinkite aplanką</string>
     <string name="session_folder_path_description">Kelias</string>
     <string name="session_folder_title">Aplankas</string>

@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Đã chọn</string>
     <string name="session_project_picker_title">Dự án</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Kho lưu trữ GitHub</string>
+    <string name="session_github_scope_message">Dùng mã GitHub đã lưu trong Cài đặt. Kho riêng tư và việc push cần quyền “repo”.</string>
+    <string name="session_github_failed_title">Không thể kết nối GitHub</string>
     <string name="session_folder_select_description">Chọn thư mục</string>
     <string name="session_folder_path_description">Đường dẫn</string>
     <string name="session_folder_title">Thư mục</string>

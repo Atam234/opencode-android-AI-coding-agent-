@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">ရွေးထားသည်</string>
     <string name="session_project_picker_title">ပရောဂျက်</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub သိုလှောင်ရုံများ</string>
+    <string name="session_github_scope_message">ဆက်တင်များတွင် သိမ်းထားသော GitHub token ကို အသုံးပြုသည်။ သီးသန့်သိုလှောင်ရုံများနှင့် push လုပ်ရန် “repo” ခွင့်ပြုချက် လိုအပ်သည်။</string>
+    <string name="session_github_failed_title">GitHub သို့ ချိတ်ဆက်၍မရပါ</string>
     <string name="session_folder_select_description">ဖိုင်တွဲကို ရွေးပါ။</string>
     <string name="session_folder_path_description">လမ်းကြောင်း</string>
     <string name="session_folder_title">ဖိုင်တွဲ</string>

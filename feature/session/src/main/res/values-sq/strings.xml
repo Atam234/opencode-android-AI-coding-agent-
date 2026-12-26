@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">I zgjedhur</string>
     <string name="session_project_picker_title">Projekti</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Depot e GitHub</string>
+    <string name="session_github_scope_message">Përdor tokenin e GitHub të ruajtur te Cilësimet. Depot private dhe push kërkojnë lejen “repo”.</string>
+    <string name="session_github_failed_title">GitHub nuk u arrit</string>
     <string name="session_folder_select_description">Zgjidhni dosjen</string>
     <string name="session_folder_path_description">Shtegu</string>
     <string name="session_folder_title">Dosja</string>

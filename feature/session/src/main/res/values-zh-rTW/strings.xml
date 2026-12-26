@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">已選取</string>
     <string name="session_project_picker_title">專案</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub 儲存庫</string>
+    <string name="session_github_scope_message">使用「設定」中儲存的 GitHub 權杖。私人儲存庫和推送需要「repo」權限。</string>
+    <string name="session_github_failed_title">無法連線至 GitHub</string>
     <string name="session_folder_select_description">選擇資料夾</string>
     <string name="session_folder_path_description">路徑</string>
     <string name="session_folder_title">資料夾</string>

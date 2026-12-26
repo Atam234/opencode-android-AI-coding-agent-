@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Изабрано</string>
     <string name="session_project_picker_title">Пројекат</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub репозиторијуми</string>
+    <string name="session_github_scope_message">Користи GitHub токен сачуван у Подешавањима. За приватне репозиторијуме и push потребан је опсег „repo“.</string>
+    <string name="session_github_failed_title">GitHub није доступан</string>
     <string name="session_folder_select_description">Изаберите фасциклу</string>
     <string name="session_folder_path_description">Путања</string>
     <string name="session_folder_title">Фасцикла</string>

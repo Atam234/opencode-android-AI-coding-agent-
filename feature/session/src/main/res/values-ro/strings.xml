@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Selectat</string>
     <string name="session_project_picker_title">Proiect</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Depozite GitHub</string>
+    <string name="session_github_scope_message">Folosește tokenul GitHub salvat în Setări. Depozitele private și push necesită permisiunea „repo”.</string>
+    <string name="session_github_failed_title">GitHub nu a putut fi contactat</string>
     <string name="session_folder_select_description">Selectează folder</string>
     <string name="session_folder_path_description">Cale</string>
     <string name="session_folder_title">Folder</string>

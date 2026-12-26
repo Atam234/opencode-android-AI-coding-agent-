@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Odabrano</string>
     <string name="session_project_picker_title">Projekat</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub repozitoriji</string>
+    <string name="session_github_scope_message">Koristi GitHub token sačuvan u Postavkama. Za privatne repozitorije i push potreban je opseg „repo“.</string>
+    <string name="session_github_failed_title">GitHub nije dostupan</string>
     <string name="session_folder_select_description">Odaberi fasciklu</string>
     <string name="session_folder_path_description">Putanja</string>
     <string name="session_folder_title">Fascikla</string>

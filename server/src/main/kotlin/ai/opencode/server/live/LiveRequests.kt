@@ -286,7 +286,7 @@ internal suspend fun requestRunningShells(server: OpenCodeServer, directory: Str
 internal suspend fun requestShell(server: OpenCodeServer, directory: String, shellID: String): OpenCodeShell =
     request<DataPayload<ShellInfo>>("/api/shell/$shellID", query = locationQuery(directory), server = server).data.shell(isListed = true)
 
-internal suspend fun requestShellOutput(server: OpenCodeServer, directory: String, shellID: String, cursor: Int, limit: Int): OpenCodeShellOutputPage =
+internal suspend fun requestShellOutput(server: OpenCodeServer, directory: String?, shellID: String, cursor: Int, limit: Int): OpenCodeShellOutputPage =
     request<DataPayload<OpenCodeShellOutputPage>>(
         "/api/shell/$shellID/output",
         query = locationQuery(directory) + listOf("cursor" to cursor.toString(), "limit" to limit.toString()),

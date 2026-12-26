@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Kijelölve</string>
     <string name="session_project_picker_title">Projekt</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-tárolók</string>
+    <string name="session_github_scope_message">A Beállításokban mentett GitHub-tokent használja. A privát tárolókhoz és a pusholáshoz „repo” jogosultság kell.</string>
+    <string name="session_github_failed_title">A GitHub nem érhető el</string>
     <string name="session_folder_select_description">Válasszon mappát</string>
     <string name="session_folder_path_description">Elérési út</string>
     <string name="session_folder_title">Mappa</string>

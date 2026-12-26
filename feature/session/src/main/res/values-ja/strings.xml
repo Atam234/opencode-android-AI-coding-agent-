@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">選択済み</string>
     <string name="session_project_picker_title">プロジェクト</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub リポジトリ</string>
+    <string name="session_github_scope_message">設定に保存された GitHub トークンを使用します。非公開リポジトリとプッシュには「repo」スコープが必要です。</string>
+    <string name="session_github_failed_title">GitHub に接続できませんでした</string>
     <string name="session_folder_select_description">フォルダを選択</string>
     <string name="session_folder_path_description">パス</string>
     <string name="session_folder_title">フォルダ</string>

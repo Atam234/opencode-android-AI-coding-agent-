@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Atlasīts</string>
     <string name="session_project_picker_title">Projekts</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub repozitoriji</string>
+    <string name="session_github_scope_message">Izmanto iestatījumos saglabāto GitHub token. Privātiem repozitorijiem un push nepieciešama “repo” atļauja.</string>
+    <string name="session_github_failed_title">Neizdevās sasniegt GitHub</string>
     <string name="session_folder_select_description">Izvēlieties mapi</string>
     <string name="session_folder_path_description">Ceļš</string>
     <string name="session_folder_title">Mape</string>

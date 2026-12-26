@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Избрано</string>
     <string name="session_project_picker_title">Проект</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub складишта</string>
+    <string name="session_github_scope_message">Го користи GitHub токенот зачуван во Поставки. За приватни складишта и push е потребен опсегот „repo“.</string>
+    <string name="session_github_failed_title">Нема врска со GitHub</string>
     <string name="session_folder_select_description">Изберете папка</string>
     <string name="session_folder_path_description">Патека</string>
     <string name="session_folder_title">Папка</string>

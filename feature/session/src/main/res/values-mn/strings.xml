@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Сонгосон</string>
     <string name="session_project_picker_title">Төсөл</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub репозиторууд</string>
+    <string name="session_github_scope_message">Тохиргоонд хадгалсан GitHub токеныг ашиглана. Хувийн репозитор болон push хийхэд “repo” эрх хэрэгтэй.</string>
+    <string name="session_github_failed_title">GitHub-д холбогдож чадсангүй</string>
     <string name="session_folder_select_description">Фолдер сонгоно уу</string>
     <string name="session_folder_path_description">Зам</string>
     <string name="session_folder_title">Фолдер</string>

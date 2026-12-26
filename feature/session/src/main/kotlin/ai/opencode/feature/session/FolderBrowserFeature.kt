@@ -7,8 +7,11 @@ import ai.opencode.core.store.Reducer
 import ai.opencode.core.store.cancellable
 import ai.opencode.feature.session.sheet.clientResult
 import ai.opencode.feature.session.sheet.asClientError
+import ai.opencode.server.GitHubRepositoriesClient
+import ai.opencode.server.GitHubRepository
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.codespaceName
 import ai.opencode.server.model.OpenCodeDirectoryListing
 
 /**
@@ -18,7 +21,7 @@ import ai.opencode.server.model.OpenCodeDirectoryListing
  */
 class FolderBrowserFeature : Reducer<FolderBrowserFeature.State, FolderBrowserFeature.Action> {
     /** A folder pushed in the Project sheet; null is where browsing starts, the server's default folder. */
-    data class Route(val path: String?)
+    data class Route(val path: String?, val isGitHub: Boolean = false)
 
     sealed interface Listing {
         data object Loading : Listing
@@ -31,7 +34,13 @@ class FolderBrowserFeature : Reducer<FolderBrowserFeature.State, FolderBrowserFe
         /** The Project sheet's navigation path. */
         val routes: List<Route> = emptyList(),
         val listings: Map<Route, Listing> = emptyMap(),
+        /** The GitHub page's; null until they load. */
+        val repositories: List<GitHubRepository>? = null,
+        val gitHubError: String? = null,
+        val cloning: GitHubRepository? = null,
     ) {
+        val offersGitHub: Boolean get() = server.codespaceName != null
+
         /** A route's absolute path, once known. */
         fun directory(route: Route): String? {
             route.path?.let { return it }
@@ -51,6 +60,10 @@ class FolderBrowserFeature : Reducer<FolderBrowserFeature.State, FolderBrowserFe
         /** A folder above the current one, from the title menu. */
         data class AncestorTapped(val path: String) : Action
         data class SelectTapped(val route: Route) : Action
+        data object RepositoriesRequested : Action
+        data class RepositoriesListed(val result: Result<List<GitHubRepository>>) : Action
+        data class RepositoryTapped(val repository: GitHubRepository) : Action
+        data class RepositoryCheckedOut(val result: Result<String>) : Action
         data class Delegate(val delegate: FolderBrowserFeature.Delegate) : Action
     }
 
@@ -60,7 +73,36 @@ class FolderBrowserFeature : Reducer<FolderBrowserFeature.State, FolderBrowserFe
 
     override fun reduce(state: State, action: Action): Reduced<State, Action> = when (action) {
         is Action.Delegate -> Reduced(state)
-        is Action.RoutesChanged -> Reduced(state.copy(routes = action.routes))
+        is Action.RoutesChanged ->
+            if (state.cloning == null) Reduced(state.copy(routes = action.routes))
+            else Reduced(state.copy(routes = action.routes, cloning = null), Effect.cancel(CheckoutID))
+        Action.RepositoriesRequested -> {
+            val client = dependency(GitHubRepositoriesClient)
+            if (state.repositories != null) Reduced(state)
+            else Reduced(
+                state.copy(gitHubError = null),
+                Effect.run<Action> { send -> send(Action.RepositoriesListed(clientResult { client.list() })) }
+                    .cancellable(RepositoriesID, cancelInFlight = true),
+            )
+        }
+        is Action.RepositoriesListed -> action.result.fold(
+            onSuccess = { Reduced(state.copy(repositories = it)) },
+            onFailure = { Reduced(state.copy(gitHubError = it.asClientError().message)) },
+        )
+        is Action.RepositoryTapped -> {
+            val client = dependency(GitHubRepositoriesClient)
+            val server = state.server
+            if (state.cloning != null) Reduced(state)
+            else Reduced(
+                state.copy(cloning = action.repository, gitHubError = null),
+                Effect.run<Action> { send -> send(Action.RepositoryCheckedOut(clientResult { client.checkout(server, action.repository) })) }
+                    .cancellable(CheckoutID),
+            )
+        }
+        is Action.RepositoryCheckedOut -> action.result.fold(
+            onSuccess = { Reduced(state.copy(cloning = null), Effect.send(Action.Delegate(Delegate.Selected(it)))) },
+            onFailure = { Reduced(state.copy(cloning = null, gitHubError = it.asClientError().message)) },
+        )
         // Coming back to a folder shows what it showed; a failure waits for Try Again.
         is Action.FolderAppeared -> if (state.listings[action.route] != null) Reduced(state) else load(action.route, state)
         is Action.RetryTapped -> load(action.route, state)
@@ -100,6 +142,8 @@ class FolderBrowserFeature : Reducer<FolderBrowserFeature.State, FolderBrowserFe
         )
     }
 
+    private data object RepositoriesID
+    private data object CheckoutID
     private data class LoadID(val route: Route)
 
     companion object {

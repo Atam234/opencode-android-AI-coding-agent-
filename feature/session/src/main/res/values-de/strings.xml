@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Ausgewählt</string>
     <string name="session_project_picker_title">Projekt</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-Repositorys</string>
+    <string name="session_github_scope_message">Verwendet das in den Einstellungen gespeicherte GitHub-Token. Private Repositorys und Pushen benötigen den Scope „repo“.</string>
+    <string name="session_github_failed_title">GitHub nicht erreichbar</string>
     <string name="session_folder_select_description">Ordner auswählen</string>
     <string name="session_folder_path_description">Pfad</string>
     <string name="session_folder_title">Ordner</string>

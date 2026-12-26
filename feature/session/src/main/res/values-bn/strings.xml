@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">নির্বাচিত</string>
     <string name="session_project_picker_title">প্রকল্প</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub রিপোজিটরি</string>
+    <string name="session_github_scope_message">সেটিংসে সংরক্ষিত GitHub টোকেন ব্যবহার করে। ব্যক্তিগত রিপোজিটরি ও পুশ করার জন্য “repo” স্কোপ লাগবে।</string>
+    <string name="session_github_failed_title">GitHub-এ পৌঁছানো যায়নি</string>
     <string name="session_folder_select_description">ফোল্ডার নির্বাচন করুন</string>
     <string name="session_folder_path_description">পাথ</string>
     <string name="session_folder_title">ফোল্ডার</string>

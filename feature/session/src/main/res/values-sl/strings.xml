@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Izbrana</string>
     <string name="session_project_picker_title">Projekt</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Repozitoriji GitHub</string>
+    <string name="session_github_scope_message">Uporablja žeton GitHub, shranjen v nastavitvah. Zasebni repozitoriji in push potrebujejo obseg »repo«.</string>
+    <string name="session_github_failed_title">GitHub ni dosegljiv</string>
     <string name="session_folder_select_description">Izberite mapo</string>
     <string name="session_folder_path_description">Pot</string>
     <string name="session_folder_title">Mapa</string>

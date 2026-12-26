@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Seleccionada</string>
     <string name="session_project_picker_title">Proyecto</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Repositorios de GitHub</string>
+    <string name="session_github_scope_message">Usa el token de GitHub guardado en Ajustes. Los repositorios privados y hacer push requieren el permiso «repo».</string>
+    <string name="session_github_failed_title">No se pudo conectar con GitHub</string>
     <string name="session_folder_select_description">Seleccionar carpeta</string>
     <string name="session_folder_path_description">Ruta</string>
     <string name="session_folder_title">Carpeta</string>

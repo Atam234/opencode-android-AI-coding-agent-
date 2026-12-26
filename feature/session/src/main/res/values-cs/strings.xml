@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Vybráno</string>
     <string name="session_project_picker_title">Projekt</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Repozitáře na GitHubu</string>
+    <string name="session_github_scope_message">Používá token GitHubu uložený v Nastavení. Soukromé repozitáře a push vyžadují oprávnění „repo“.</string>
+    <string name="session_github_failed_title">GitHub není dostupný</string>
     <string name="session_folder_select_description">Vyberte složku</string>
     <string name="session_folder_path_description">Cesta</string>
     <string name="session_folder_title">Složka</string>

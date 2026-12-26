@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Ընտրված է</string>
     <string name="session_project_picker_title">Նախագիծ</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub պահոցներ</string>
+    <string name="session_github_scope_message">Օգտագործում է կարգավորումներում պահված GitHub token-ը։ Անձնական պահոցների և push-ի համար անհրաժեշտ է «repo» թույլտվությունը։</string>
+    <string name="session_github_failed_title">Չհաջողվեց կապվել GitHub-ի հետ</string>
     <string name="session_folder_select_description">Ընտրել թղթապանակ</string>
     <string name="session_folder_path_description">Ուղի</string>
     <string name="session_folder_title">Թղթապանակ</string>

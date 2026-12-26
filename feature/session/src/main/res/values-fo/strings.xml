@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Vald</string>
     <string name="session_project_picker_title">Verkætlan</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-goymslur</string>
+    <string name="session_github_scope_message">Brúkar GitHub-token, sum er goymt í Stillingum. Privatar goymslur og push krevja “repo”-atgongd.</string>
+    <string name="session_github_failed_title">Fekk ikki samband við GitHub</string>
     <string name="session_folder_select_description">Vel mappu</string>
     <string name="session_folder_path_description">Leið</string>
     <string name="session_folder_title">Mappa</string>

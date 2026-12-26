@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">སེལ་འཐུ་འབད་ཡོདཔ།</string>
     <string name="session_project_picker_title">ལས༌འགུལ</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub མཛོད་ཁང་།</string>
+    <string name="session_github_scope_message">སྒྲིག་སྟངས་ནང་བསྲུངས་ཡོད་པའི་ GitHub token ལག་ལེན་འཐབ་ཨིན། སྒེར་གྱི་མཛོད་ཁང་དང་ push འབད་ནི་ལུ་ “repo” གནང་བ་དགོ།</string>
+    <string name="session_github_failed_title">GitHub ལུ་འཐུད་མ་ཚུགས།</string>
     <string name="session_folder_select_description">སྣོད་འཛིན་སེལ་འཐུ་འབད།</string>
     <string name="session_folder_path_description">འགྲུལ་ལམ།</string>
     <string name="session_folder_title">སྣོད་འཛིན།</string>

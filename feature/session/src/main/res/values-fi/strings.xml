@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Valittu</string>
     <string name="session_project_picker_title">Projekti</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-repositoriot</string>
+    <string name="session_github_scope_message">Käyttää Asetuksiin tallennettua GitHub-tunnusta. Yksityiset repositoriot ja push vaativat ”repo”-oikeuden.</string>
+    <string name="session_github_failed_title">GitHubiin ei saatu yhteyttä</string>
     <string name="session_folder_select_description">Valitse kansio</string>
     <string name="session_folder_path_description">Polku</string>
     <string name="session_folder_title">Kansio</string>

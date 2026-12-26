@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Sélectionné</string>
     <string name="session_project_picker_title">Projet</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Dépôts GitHub</string>
+    <string name="session_github_scope_message">Utilise le jeton GitHub enregistré dans les réglages. Les dépôts privés et le push nécessitent la portée « repo ».</string>
+    <string name="session_github_failed_title">Impossible de joindre GitHub</string>
     <string name="session_folder_select_description">Sélectionner le dossier</string>
     <string name="session_folder_path_description">Chemin</string>
     <string name="session_folder_title">Dossier</string>

@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Dipilih</string>
     <string name="session_project_picker_title">Proyek</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Repositori GitHub</string>
+    <string name="session_github_scope_message">Menggunakan token GitHub yang tersimpan di Pengaturan. Repositori pribadi dan push memerlukan cakupan “repo”.</string>
+    <string name="session_github_failed_title">Tidak Dapat Menjangkau GitHub</string>
     <string name="session_folder_select_description">Pilih folder</string>
     <string name="session_folder_path_description">Jalur</string>
     <string name="session_folder_title">Folder</string>

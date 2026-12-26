@@ -100,6 +100,8 @@ make_public 9>&- &
 
 cd "$(cat "$DIR/project")" || exit 1
 export OPENCODE_PASSWORD="$(cat "$DIR/password")"
+# Lets the agent open pull requests with gh in any repository the token covers.
+export GH_TOKEN="$(cat "$DIR/github-token")"
 while true; do
   opencode serve --hostname 0.0.0.0 --port "$PORT" 9>&-
   sleep 3

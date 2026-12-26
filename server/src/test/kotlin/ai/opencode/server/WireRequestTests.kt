@@ -139,6 +139,52 @@ class WireRequestTests {
         }
     }
 
+    /** Android only: the Project sheet's GitHub Repositories. */
+    @Test
+    fun repositoriesAreListedAndCheckedOut() = runTest {
+        TestNetworkBlock.registerMock("api.github.com") { chain ->
+            val url = chain.request().url
+            assertEquals("/user/repos", url.encodedPath)
+            val names = if (url.queryParameter("page") == "1") (1..100).map { "me/r$it" } else listOf("me/last")
+            okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("")
+                .body(names.joinToString(",", "[", "]") { """{"id":1,"full_name":"$it","private":true}""" }.toResponseBody()).build()
+        }
+        val token = ai.opencode.core.sharing.shared(ServerSharedKeys.gitHubToken)
+        val client = GitHubRepositoriesClient.liveValue
+        try {
+            assertEquals(401, expectClientError { client.list() }.statusCode)
+            token.set("ghp_1")
+            val repositories = client.list()
+            assertEquals(101, repositories.size)
+            assertEquals(GitHubRepository("me/last", isPrivate = true), repositories.last())
+        } finally {
+            token.set(null)
+            TestNetworkBlock.unregisterMock("api.github.com")
+        }
+
+        var exit = 0
+        var output = "\\n/workspaces/app\\n"
+        fun shell(status: String) = """{"location":{"directory":"/w"},"data":{"id":"sh_1","status":"$status","command":"","exit":$exit}}"""
+        withFixture(
+            WireFixture {
+                when {
+                    it.method == "POST" -> Reply.Json(200, shell("running"))
+                    it.path.endsWith("/output") -> Reply.Json(200, """{"data":{"output":"$output","cursor":1,"size":1,"truncated":false}}""")
+                    else -> Reply.Json(200, shell("exited"))
+                }
+            },
+        ) { fixture ->
+            withDependenciesSuspending({ this[Clock] = ImmediateClock() }) {
+                assertEquals("/workspaces/app", client.checkout(fixture.server, GitHubRepository("me/app")))
+                exit = 1
+                output = "fatal: not found"
+                assertEquals("fatal: not found", expectClientError { client.checkout(fixture.server, GitHubRepository("me/app")) }.message)
+            }
+        }
+        assertNull(checkoutCommand("me/app'; rm -rf x"))
+        assertNull(checkoutCommand("me/.."))
+    }
+
     @Test
     fun aSendToAFolderThatIsGoneSaysSo() = runTest {
         val body = """{"_tag":"LocationNotFoundError","location":{"directory":"/work/linked"},"message":"Location not found: /work/linked"}"""

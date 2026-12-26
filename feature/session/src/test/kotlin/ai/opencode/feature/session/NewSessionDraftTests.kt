@@ -366,6 +366,37 @@ class NewSessionDraftTests {
         store.finish()
     }
 
+    /** Android only. */
+    @Test fun choosingARepositoryChecksItOutAndMakesItTheDraftsProject() = draftTest { h ->
+        val repository = ai.opencode.server.GitHubRepository("me/lantern")
+        val store = h.store(h.draft().openProjectPicker()) {
+            noSends()
+            this[ai.opencode.server.GitHubRepositoriesClient] = ai.opencode.server.GitHubRepositoriesClient(
+                list = { listOf(repository) },
+                checkout = { _, picked -> "/workspaces/${picked.fullName.substringAfter('/')}" },
+            )
+        }
+        fun presented(action: Action) = ((action as? Action.FolderBrowser)?.action as? PresentationAction.Presented)?.action
+        store.send(folderAction(FolderBrowserFeature.Action.RepositoriesRequested))
+        store.receive({ presented(it) is FolderBrowserFeature.Action.RepositoriesListed }, "repositoriesListed") { state ->
+            state.updateFolderBrowser { it.copy(repositories = listOf(repository)) }
+        }
+        store.send(folderAction(FolderBrowserFeature.Action.RepositoryTapped(repository))) { state ->
+            state.updateFolderBrowser { it.copy(cloning = repository) }
+        }
+        store.receive({ presented(it) is FolderBrowserFeature.Action.RepositoryCheckedOut }, "repositoryCheckedOut") { state ->
+            state.updateFolderBrowser { it.copy(cloning = null) }
+        }
+        store.receive({ presented(it) is FolderBrowserFeature.Action.Delegate }, "delegate")
+        store.receive(Action.ProjectPicked::class) {
+            it.copy(draftProject = OpenCodeProject(id = "folder:/workspaces/lantern", name = "lantern", directory = "/workspaces/lantern"), activePicker = null)
+        }
+        store.receive(Action.AgentsRequested)
+        store.receive({ it is Action.AgentsResponse }, "agentsResponse")
+        store.send(Action.ProjectPickerDismissed) { it.copy(folderBrowser = null) }
+        store.finish()
+    }
+
     @Test fun theTitleMenuClimbsToAnyFolderAbove() = draftTest { h ->
         val code = Route(path = "/srv/code")
         val state = FolderBrowserFeature.State(server = server).copy(

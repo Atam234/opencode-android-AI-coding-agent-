@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Valitud</string>
     <string name="session_project_picker_title">Projekt</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHubi repositooriumid</string>
+    <string name="session_github_scope_message">Kasutab seadetes salvestatud GitHubi tokenit. Privaatsed repositooriumid ja push vajavad õigust „repo“.</string>
+    <string name="session_github_failed_title">GitHubiga ei saanud ühendust</string>
     <string name="session_folder_select_description">Valige kaust</string>
     <string name="session_folder_path_description">Asukoht</string>
     <string name="session_folder_title">Kaust</string>

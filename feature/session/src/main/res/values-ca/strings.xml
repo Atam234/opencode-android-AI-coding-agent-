@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Seleccionada</string>
     <string name="session_project_picker_title">Projecte</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Repositoris de GitHub</string>
+    <string name="session_github_scope_message">Utilitza el token de GitHub desat a la configuració. Els repositoris privats i fer push necessiten l’àmbit «repo».</string>
+    <string name="session_github_failed_title">No s’ha pogut accedir a GitHub</string>
     <string name="session_folder_select_description">Seleccioneu la carpeta</string>
     <string name="session_folder_path_description">Camí</string>
     <string name="session_folder_title">Carpeta</string>

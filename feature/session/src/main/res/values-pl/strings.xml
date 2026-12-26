@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Wybrany</string>
     <string name="session_project_picker_title">Projekt</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Repozytoria GitHub</string>
+    <string name="session_github_scope_message">Używa tokena GitHub zapisanego w Ustawieniach. Prywatne repozytoria i push wymagają uprawnienia „repo”.</string>
+    <string name="session_github_failed_title">Nie udało się połączyć z GitHubem</string>
     <string name="session_folder_select_description">Wybierz folder</string>
     <string name="session_folder_path_description">Ścieżka</string>
     <string name="session_folder_title">Folder</string>

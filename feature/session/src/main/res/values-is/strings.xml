@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Valið</string>
     <string name="session_project_picker_title">Verkefni</string>
     <!-- Folder browser -->
+    <string name="session_github_title">GitHub-hirslur</string>
+    <string name="session_github_scope_message">Notar GitHub-tókann sem er vistaður í Stillingum. Einkahirslur og push þurfa „repo“ heimild.</string>
+    <string name="session_github_failed_title">Náði ekki sambandi við GitHub</string>
     <string name="session_folder_select_description">Veldu möppu</string>
     <string name="session_folder_path_description">Slóð</string>
     <string name="session_folder_title">Mappa</string>

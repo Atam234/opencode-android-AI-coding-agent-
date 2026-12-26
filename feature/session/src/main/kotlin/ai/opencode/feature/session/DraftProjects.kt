@@ -462,6 +462,8 @@ fun ProjectPickerSheet(
             val route = stack.lastOrNull()
             if (route == null || folderBrowser == null) {
                 ProjectList(projects, draftProject, projectFilter, onProjectFilterChange, onProjectPicked, onCancel, folderBrowser)
+            } else if (route.isGitHub) {
+                GitHubRepositoriesView(folderBrowser)
             } else {
                 // A climb replaces the folder in place: a fresh view loads it and clears the search.
                 FolderBrowserView(folderBrowser, route)
@@ -494,24 +496,18 @@ private fun ProjectList(
             ) {
                 if (folderBrowser != null) {
                     item(key = "choose-folder") {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .background(sessionGroupedCard(), RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button) {
-                                    folderBrowser.send(FolderBrowserFeature.Action.RoutesChanged(folderBrowser.state.routes + FolderBrowserFeature.Route(null)))
-                                }
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = ProjectPickerTunables.rowInset, vertical = ProjectPickerTunables.rowPadding),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(stringResource(R.string.session_project_choose_folder), style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.accent, modifier = Modifier.weight(1f))
-                            Box(Modifier.width(ProjectPickerTunables.accessoryWidth), contentAlignment = Alignment.Center) {
-                                OpenCodeIcon(SFSymbol.FolderBadgePlus, contentDescription = null, size = 20.dp, tint = OpenCodeTheme.colors.accent)
-                            }
+                        PickerActionRow(stringResource(R.string.session_project_choose_folder), SFSymbol.FolderBadgePlus) {
+                            folderBrowser.send(FolderBrowserFeature.Action.RoutesChanged(folderBrowser.state.routes + FolderBrowserFeature.Route(null)))
                         }
                         Spacer(Modifier.size(ProjectPickerTunables.sectionGap))
+                    }
+                    if (folderBrowser.state.offersGitHub) {
+                        item(key = "github") {
+                            PickerActionRow(stringResource(R.string.session_github_title), SFSymbol.ArrowTriangleBranch) {
+                                folderBrowser.send(FolderBrowserFeature.Action.RoutesChanged(folderBrowser.state.routes + FolderBrowserFeature.Route(null, isGitHub = true)))
+                            }
+                            Spacer(Modifier.size(ProjectPickerTunables.sectionGap))
+                        }
                     }
                 }
                 items(projects, key = { it.id + "|" + it.directory }) { project ->
@@ -544,6 +540,87 @@ private fun ProjectList(
                 }
             }
             if (projectFilter.isNotEmpty() && projects.isEmpty()) SearchUnavailable(projectFilter)
+        }
+    }
+}
+
+@Composable
+private fun PickerActionRow(title: String, symbol: SFSymbol, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .background(sessionGroupedCard(), RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = ProjectPickerTunables.rowInset, vertical = ProjectPickerTunables.rowPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.accent, modifier = Modifier.weight(1f))
+        Box(Modifier.width(ProjectPickerTunables.accessoryWidth), contentAlignment = Alignment.Center) {
+            OpenCodeIcon(symbol, contentDescription = null, size = 20.dp, tint = OpenCodeTheme.colors.accent)
+        }
+    }
+}
+
+/** The account's repositories. Picking one checks it out on the server and starts there. */
+@Composable
+fun GitHubRepositoriesView(store: StoreOf<FolderBrowserFeature.State, FolderBrowserFeature.Action>) {
+    val state by store.collectState()
+    var filter by rememberSaveable { mutableStateOf("") }
+    val repositories = state.repositories
+    val error = state.gitHubError
+    LaunchedEffect(Unit) { store.send(FolderBrowserFeature.Action.RepositoriesRequested) }
+    Column(Modifier.fillMaxWidth()) {
+        SheetTitleBar(
+            title = stringResource(R.string.session_github_page_title),
+            leading = {
+                TextButton(onClick = { store.send(FolderBrowserFeature.Action.RoutesChanged(state.routes.dropLast(1))) }) { Text(stringResource(CoreR.string.common_back)) }
+            },
+        )
+        SearchField(filter, { filter = it })
+        Text(
+            if (repositories != null && error != null) error else stringResource(R.string.session_github_scope_message),
+            style = OpenCodeTextStyles.footnote,
+            color = if (repositories != null && error != null) OpenCodeTheme.colors.danger else OpenCodeTheme.colors.secondaryText,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+        Box(Modifier.fillMaxWidth().heightIn(min = 240.dp).weight(1f, fill = false)) {
+            val shown = remember(repositories, filter) {
+                val needle = folded(filter)
+                repositories.orEmpty().filter { folded(it.fullName).contains(needle) }
+            }
+            LazyColumn(Modifier.fillMaxWidth(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
+                items(shown, key = { it.fullName }) { repository ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = state.cloning == null, role = Role.Button) { store.send(FolderBrowserFeature.Action.RepositoryTapped(repository)) }
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OpenCodeIcon(if (repository.isPrivate) SFSymbol.LockFill else SFSymbol.Folder, contentDescription = null, size = 22.dp, tint = OpenCodeTheme.colors.accent)
+                        Text(repository.fullName, style = OpenCodeTextStyles.body, color = OpenCodeTheme.colors.text, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                            if (state.cloning == repository) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    }
+                }
+            }
+            when {
+                repositories == null && error != null -> OpenCodeContentUnavailable(
+                    symbol = SFSymbol.ExclamationmarkTriangle,
+                    title = stringResource(R.string.session_github_failed_title),
+                    modifier = Modifier.fillMaxSize(),
+                    description = error,
+                    action = stringResource(CoreR.string.common_try_again),
+                    onAction = { store.send(FolderBrowserFeature.Action.RepositoriesRequested) },
+                )
+                repositories == null -> Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                shown.isEmpty() && filter.isNotEmpty() -> SearchUnavailable(filter)
+            }
         }
     }
 }

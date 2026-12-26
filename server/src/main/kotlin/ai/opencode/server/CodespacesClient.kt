@@ -43,7 +43,7 @@ data class CodespacesClient(
                 val token = shared(ServerSharedKeys.gitHubToken).value
                 val name = server.codespaceName
                 if (token != null && name != null) {
-                    gitHub("POST", "$name/stop", token)
+                    gitHub("POST", "user/codespaces/$name/stop", token)
                     AppLog.app.info("Codespace stop requested")
                 }
             },
@@ -74,7 +74,7 @@ private suspend fun wakeCodespace(server: OpenCodeServer): Boolean {
             if (clock.now() >= deadline) return false
             if (state in stoppedStates) {
                 try {
-                    gitHub("POST", "$name/start", token)
+                    gitHub("POST", "user/codespaces/$name/start", token)
                 } catch (error: OpenCodeClientError) {
                     // Another start is already on its way.
                     if (error.statusCode != 409) throw error
@@ -118,7 +118,7 @@ private fun summary(error: OpenCodeClientError): String = error.statusCode?.let 
 private val stoppedStates = setOf("Shutdown", "Archived", "Unavailable", "Unknown", "Failed")
 
 private suspend fun codespaceState(name: String, token: String): String {
-    val body = gitHub("GET", name, token)
+    val body = gitHub("GET", "user/codespaces/$name", token)
     return try {
         Json.parseToJsonElement(body.decodeToString()).jsonObject.getValue("state").jsonPrimitive.content
     } catch (error: Exception) {
@@ -126,10 +126,10 @@ private suspend fun codespaceState(name: String, token: String): String {
     }
 }
 
-private suspend fun gitHub(method: String, path: String, token: String): ByteArray {
+internal suspend fun gitHub(method: String, path: String, token: String): ByteArray {
     val request = try {
         Request.Builder()
-            .url("https://api.github.com/user/codespaces/$path")
+            .url("https://api.github.com/$path")
             .method(method, if (method == "GET") null else ByteArray(0).toRequestBody())
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
@@ -145,7 +145,7 @@ private suspend fun gitHub(method: String, path: String, token: String): ByteArr
         throw TransportFailure.of(error)?.let(OpenCodeClientError::unreachable) ?: OpenCodeClientError(OpenCodeClientError.UNREACHABLE_MESSAGE)
     }
     if (response.code !in 200..299) {
-        AppLog.network.notice { "GitHub $method codespace: HTTP ${response.code}" }
+        AppLog.network.notice { "GitHub $method: HTTP ${response.code}" }
         throw OpenCodeClientError(localized(R.string.server_error_http_status, response.code), statusCode = response.code)
     }
     return response.body

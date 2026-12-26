@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">ເລືອກແລ້ວ</string>
     <string name="session_project_picker_title">ໂຄງການ</string>
     <!-- Folder browser -->
+    <string name="session_github_title">ບ່ອນເກັບ GitHub</string>
+    <string name="session_github_scope_message">ໃຊ້ GitHub token ທີ່ບັນທຶກໄວ້ໃນການຕັ້ງຄ່າ. ບ່ອນເກັບສ່ວນຕົວ ແລະ ການ push ຕ້ອງໃຊ້ສິດ “repo”.</string>
+    <string name="session_github_failed_title">ບໍ່ສາມາດເຊື່ອມຕໍ່ GitHub ໄດ້</string>
     <string name="session_folder_select_description">ເລືອກໂຟນເດີ</string>
     <string name="session_folder_path_description">ເສັ້ນທາງ</string>
     <string name="session_folder_title">ໂຟນເດີ</string>

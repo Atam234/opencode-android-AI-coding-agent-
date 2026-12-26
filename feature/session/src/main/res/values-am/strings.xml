@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">ተመርጧል</string>
     <string name="session_project_picker_title">ፕሮጀክት</string>
     <!-- Folder browser -->
+    <string name="session_github_title">የGitHub ማከማቻዎች</string>
+    <string name="session_github_scope_message">በቅንብሮች ውስጥ የተቀመጠውን የGitHub token ይጠቀማል። የግል ማከማቻዎች እና push ማድረግ የ“repo” ፈቃድ ያስፈልጋቸዋል።</string>
+    <string name="session_github_failed_title">GitHubን ማግኘት አልተቻለም</string>
     <string name="session_folder_select_description">አቃፊን ምረጥ</string>
     <string name="session_folder_path_description">ዱካ</string>
     <string name="session_folder_title">አቃፊ</string>

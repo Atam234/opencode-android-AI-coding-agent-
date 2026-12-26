@@ -86,6 +86,25 @@ naman ang mga program na in-install mo sa labas ng `/workspaces`.
 Kasinghalaga ng password ang token: kaya nitong magbukas at gumamit ng mga Codespace mo. Huwag itong
 ipakita sa iba o ilagay sa GitHub. Kapag lumabas ito, burahin sa github.com/settings/tokens.
 
+### Pumili ng GitHub repo sa app
+
+Kapag nakaayos na ang nasa itaas, puwede kang magtrabaho sa kahit anong repo mo:
+
+1. **Isang beses lang:** github.com/settings/tokens → pindutin ang token mo → lagyan din ng check ang
+   **repo** → **Update token**. Hindi magbabago ang token, kaya wala kang papalitan sa app o Codespace.
+2. Gumawa ng bagong chat → **All Projects** → **GitHub Repositories** → piliin ang repo.
+3. Iko-clone ito sa `/workspaces/pangalan-ng-repo`, at doon magsisimula ang chat.
+4. Kapag tapos na ang gawa, sabihin sa AI: *“I-commit at i-push mo sa bagong branch.”*
+
+| Kapag may problema | Gawin |
+| --- | --- |
+| Public na repo lang ang nakikita | Walang check ang **repo** sa token |
+| `Authentication failed` o `Repository not found` | Walang **repo** ang token, o hindi pa napapatakbo ang `auto.sh` sa Codespace |
+| Hindi makagawa ng pull request ang AI | Patakbuhin ulit ang `auto.sh` (hakbang 2 sa itaas), tapos i-stop at buksan ang Codespace |
+| Matagal ang clone | Malaki ang repo. Hanggang 10 minuto ang hihintayin ng app |
+
+Mas malakas ang token na may **repo**: kaya nitong basahin at baguhin ang lahat ng repo mo, pati private.
+
 ## 3. Unang setup ng server
 
 Sa Terminal ng Codespace:
@@ -230,6 +249,7 @@ Nasa branch na `claude/blissful-maxwell-rhijur`. Makikita ang bawat linyang bina
 | `a564ada` | Pangalang Augop.47 | Hiling na bagong pangalan |
 | `5d38bd3` | **Settings → API Key** | Walang lagayan ng key para sa AI models |
 | `feat: start and stop…` | **Settings → Start Automatically** | Kailangang pumunta sa GitHub para buksan ang server |
+| `feat: start a session in any GitHub repository` | **All Projects → GitHub Repositories** | Walang paraan para pumili ng repo sa app |
 
 Ang pinakamahalagang ideya sa `ca11443`: bago gumamit ng bagong feature ng Android, tanungin muna ang
 version ng cellphone.

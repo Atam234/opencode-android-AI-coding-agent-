@@ -54,6 +54,9 @@
     <string name="session_project_selected_description">Выбрано</string>
     <string name="session_project_picker_title">Проект</string>
     <!-- Folder browser -->
+    <string name="session_github_title">Репозитории GitHub</string>
+    <string name="session_github_scope_message">Использует токен GitHub, сохранённый в настройках. Для приватных репозиториев и отправки (push) нужно разрешение «repo».</string>
+    <string name="session_github_failed_title">Не удалось связаться с GitHub</string>
     <string name="session_folder_select_description">Выбрать папку</string>
     <string name="session_folder_path_description">Путь</string>
     <string name="session_folder_title">Папка</string>
