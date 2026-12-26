@@ -2,6 +2,7 @@ package ai.opencode.feature.voice
 
 import ai.opencode.core.dependencies.*
 import ai.opencode.core.log.AppLog
+import ai.opencode.core.ui.APP_NAME
 import android.app.*
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -206,7 +207,7 @@ open class VoiceCallService : Service() {
     }
     private fun notification(state: VoiceCallServiceState): Notification {
         val builder = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_voice_call_notification)
-            .setContentTitle("OpenCode").setCategory(Notification.CATEGORY_CALL).setOngoing(state.phase != VoiceCallServiceState.Phase.ended)
+            .setContentTitle(APP_NAME).setCategory(Notification.CATEGORY_CALL).setOngoing(state.phase != VoiceCallServiceState.Phase.ended)
             .setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PUBLIC)
         val text = when (state.phase) {
             VoiceCallServiceState.Phase.connecting -> getString(R.string.voice_notification_connecting)

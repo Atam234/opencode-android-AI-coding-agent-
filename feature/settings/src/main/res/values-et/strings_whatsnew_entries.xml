@@ -47,7 +47,7 @@
     <string name="settings_whatsnew_entry_siri_shortcuts_spotlight_title">Rakenduse toimingud ja otseteed</string>
     <string name="settings_whatsnew_entry_siri_shortcuts_spotlight_summary">Alusta kõnet või seanssi või saada sõnum Google Assistant App Actionsi, rakenduse otseteede või kiirseadete kaudu.</string>
     <string name="settings_whatsnew_entry_siri_shortcuts_spotlight_detail_1">Hiljutiste seansside nägemiseks hoia rakenduse ikooni all.</string>
-    <string name="settings_whatsnew_entry_siri_shortcuts_spotlight_example">Ütle „Hey Google, start a voice call in OpenCode”</string>
+    <string name="settings_whatsnew_entry_siri_shortcuts_spotlight_example">Ütle „Hey Google, start a voice call in Augop.47”</string>
 
     <!-- 2026-10-09-01-working-orb -->
     <string name="settings_whatsnew_entry_working_orb_title">Olekukera</string>
@@ -165,12 +165,12 @@
 
     <!-- 2026-10-12-07-share-sheet-sends -->
     <string name="settings_whatsnew_entry_share_sheet_sends_title">Saada jagamismenüüst</string>
-    <string name="settings_whatsnew_entry_share_sheet_sends_summary">Jaga midagi OpenCode\'iga, vali seanss, lisa sõnum ja saada see rakendust avamata.</string>
+    <string name="settings_whatsnew_entry_share_sheet_sends_summary">Jaga midagi Augop.47\'iga, vali seanss, lisa sõnum ja saada see rakendust avamata.</string>
     <string name="settings_whatsnew_entry_share_sheet_sends_detail_1">Sinu hiljutised seansid kuvatakse jagamismenüü ülemises reas.</string>
     <string name="settings_whatsnew_entry_share_sheet_sends_detail_2">JSON-failid ja eksporditud andmed lisatakse failidena ning nende nimed säilivad.</string>
-    <string name="settings_whatsnew_entry_share_sheet_sends_detail_3">„Jätka OpenCode’is“ avab seansi, kus jagatud sisu on sõnumikastis.</string>
+    <string name="settings_whatsnew_entry_share_sheet_sends_detail_3">„Jätka Augop.47’is“ avab seansi, kus jagatud sisu on sõnumikastis.</string>
     <string name="settings_whatsnew_entry_share_sheet_sends_detail_4">Kui saatmine ei õnnestu, saadab „Saada hiljem“ selle järgmisel rakenduse avamisel.</string>
-    <string name="settings_whatsnew_entry_share_sheet_sends_example">Jaga kuvatõmmist OpenCode’i, kirjuta küsimus ja puuduta „Saada“</string>
+    <string name="settings_whatsnew_entry_share_sheet_sends_example">Jaga kuvatõmmist Augop.47’i, kirjuta küsimus ja puuduta „Saada“</string>
 
     <!-- 2026-10-12-09-drawer-keeps-keyboard -->
     <string name="settings_whatsnew_entry_drawer_keeps_keyboard_title">Klaviatuur liigub koos külgpaneeliga</string>
@@ -267,7 +267,7 @@
     <string name="settings_whatsnew_entry_control_center_sessions_detail_2">Nupuga „Alusta kõnet” saad helistada valitud või uude seanssi. Vaikimisi helistab see viimati vaadatud seanssi.</string>
     <string name="settings_whatsnew_entry_control_center_sessions_detail_3">Vali kinnitatud ja hiljutiste seansside hulgast. Nupp näitab seansi praegust pealkirja.</string>
     <string name="settings_whatsnew_entry_control_center_sessions_detail_4">Nupud avavad vaid rakenduse: midagi ei saadeta enne, kui räägid või kirjutad.</string>
-    <string name="settings_whatsnew_entry_control_center_sessions_example">Ava kiirseaded, puuduta „Muuda” ja lohista OpenCode’i nupp „Ava seanss” paika</string>
+    <string name="settings_whatsnew_entry_control_center_sessions_example">Ava kiirseaded, puuduta „Muuda” ja lohista Augop.47’i nupp „Ava seanss” paika</string>
 
     <!-- 2026-10-15-01-settings-keyboard-down -->
     <string name="settings_whatsnew_entry_settings_keyboard_down_title">Klaviatuur ei kata seadeid</string>
@@ -553,7 +553,7 @@
 
     <!-- 2026-10-21-11-plain-launch -->
     <string name="settings_whatsnew_entry_plain_launch_title">Lihtne käivitus</string>
-    <string name="settings_whatsnew_entry_plain_launch_summary">OpenCode avaneb lihtsal kuval ja lülitub kohe sinu seansile, kui see on valmis, ilma laadimisanimatsioonita.</string>
+    <string name="settings_whatsnew_entry_plain_launch_summary">Augop.47 avaneb lihtsal kuval ja lülitub kohe sinu seansile, kui see on valmis, ilma laadimisanimatsioonita.</string>
 
     <!-- 2026-10-21-12-breath-ping-call-sounds -->
     <string name="settings_whatsnew_entry_breath_ping_call_sounds_title">Pehmemad kõnehelid</string>
@@ -840,7 +840,7 @@
 
     <!-- 2026-11-06-02-server-addresses -->
     <string name="settings_whatsnew_entry_server_addresses_title">Kindlamad serveriühendused</string>
-    <string name="settings_whatsnew_entry_server_addresses_summary">OpenCode proovib korraga kõiki serveri aadresse ja kasutab esimesena vastanut, nii et kodust lahkudes taastub ühendus VPN-i välja ja sisse lülitamata.</string>
+    <string name="settings_whatsnew_entry_server_addresses_summary">Augop.47 proovib korraga kõiki serveri aadresse ja kasutab esimesena vastanut, nii et kodust lahkudes taastub ühendus VPN-i välja ja sisse lülitamata.</string>
     <string name="settings_whatsnew_entry_server_addresses_detail_1">Koduvõrgus töötanud aadressi ei proovita enam igal pool mujal esimesena.</string>
     <string name="settings_whatsnew_entry_server_addresses_detail_2">Bänner ei vilgu enam lühikese katkestuse korral ega siis, kui sinu %1$s lukust avatakse või kiirseaded alla tõmmatakse. „Taasühendamine“ ilmub mõne sekundi ja „Võrguühenduseta“ umbes 12 sekundi pärast – või 4 sekundi pärast, kui sinu %1$s on võrguta.</string>
     <string name="settings_whatsnew_entry_server_addresses_example">Ava seanss Tailscale’i kaudu seotud serveris, lülita Wi-Fi välja ja jätka tööd</string>

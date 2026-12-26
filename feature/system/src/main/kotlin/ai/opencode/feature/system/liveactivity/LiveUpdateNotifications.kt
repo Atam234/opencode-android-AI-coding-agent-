@@ -1,6 +1,7 @@
 package ai.opencode.feature.system.liveactivity
 
 import ai.opencode.core.strings.localized
+import ai.opencode.core.ui.APP_NAME
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.feature.system.R
 import ai.opencode.feature.system.notifications.SystemNotificationChannels
@@ -68,7 +69,7 @@ object LiveUpdateNotifications {
             .setShowWhen(call.timerStart != null)
             .setOngoing(!ended)
             .setRequestPromotedOngoing(!ended)
-            .setContentTitle(if (call.timerStart != null) "OpenCode" else call.status)
+            .setContentTitle(if (call.timerStart != null) APP_NAME else call.status)
             .setContentIntent(openApp(context))
             .setDeleteIntent(LiveActivityActionReceiver.dismissed(context, LiveActivityActionReceiver.Kind.VoiceCall, activityID))
             .setTimeoutAfter(timeout.inWholeMilliseconds)

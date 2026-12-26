@@ -2,6 +2,7 @@ package ai.opencode.feature.system.share
 
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.strings.localizedPlural
+import ai.opencode.core.ui.APP_NAME
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeSearchField
 import ai.opencode.core.ui.OpenCodeSheetHandle
@@ -330,7 +331,7 @@ private fun TopBar(state: ShareModel.State, actions: ShareActions) {
             style = OpenCodeIconButtonStyle.Standard,
         )
         Text(
-            "OpenCode",
+            APP_NAME,
             style = OpenCodeTextStyles.headline,
             modifier = Modifier.align(Alignment.Center).semantics { heading() },
         )

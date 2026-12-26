@@ -1,6 +1,7 @@
 package ai.opencode.app
 
 import ai.opencode.core.R as CoreR
+import ai.opencode.core.ui.APP_NAME
 import ai.opencode.core.ui.OpenCodeErrorText
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSheetHandle
@@ -44,7 +45,6 @@ import ai.opencode.feature.transcript.TranscriptMediaProviders
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.clienttools.ClientTool
 import ai.opencode.server.friendlyName
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +105,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -327,12 +326,7 @@ private fun ConnectionView(store: StoreOf<AppFeature.State, AppFeature.Action>) 
                 ) {
                     val intro: @Composable () -> Unit = {
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Image(
-                                painter = painterResource(R.drawable.opencode_wordmark),
-                                contentDescription = "OpenCode",
-                                modifier = Modifier.size(width = 200.dp, height = 36.dp),
-                                alignment = Alignment.CenterStart,
-                            )
+                            Text(APP_NAME, style = OpenCodeTextStyles.largeTitle)
                             Text(
                                 stringResource(R.string.app_connection_intro_returning),
                                 style = OpenCodeTextStyles.body,
@@ -593,7 +587,7 @@ private fun ConnectionErrorCard(store: StoreOf<AppFeature.State, AppFeature.Acti
                             Text(stringResource(R.string.app_error_server, it.serverLabel), style = OpenCodeTextStyles.footnote, color = secondary)
                             Text(stringResource(R.string.app_error_attempt, it.attempt), style = OpenCodeTextStyles.footnote, color = secondary)
                         }
-                        Text("OpenCode ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = OpenCodeTextStyles.footnote, color = secondary)
+                        Text("$APP_NAME ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = OpenCodeTextStyles.footnote, color = secondary)
                     }
                 }
             }

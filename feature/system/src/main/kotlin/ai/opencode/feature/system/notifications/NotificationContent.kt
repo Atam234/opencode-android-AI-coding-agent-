@@ -1,6 +1,7 @@
 package ai.opencode.feature.system.notifications
 
 import ai.opencode.core.strings.localized
+import ai.opencode.core.ui.APP_NAME
 import ai.opencode.feature.system.R
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -14,7 +15,7 @@ import kotlinx.serialization.json.jsonObject
  */
 object NotificationContent {
     const val ENVELOPE_KEY = "opencode"
-    const val PLACEHOLDER_TITLE = "OpenCode"
+    const val PLACEHOLDER_TITLE = APP_NAME
     val PLACEHOLDER_BODY: String get() = localized(R.string.system_notification_placeholder_body)
 
     /** The v2 fields as they arrived, not yet authenticated. */

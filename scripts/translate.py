@@ -79,7 +79,7 @@ Rules:
   for word. Keep the tone short, plain and friendly.
 - Use the same terms as the OpenCode desktop app: the "Desktop terms" below are its
   translations. Use the "Already translated in this app" strings the same way.
-- Keep names untranslated and spelled as written: OpenCode, model and provider names
+- Keep names untranslated and spelled as written: Augop.47 (this app), OpenCode, model and provider names
   (Claude, GPT, Gemini), Git, GitHub, Tailscale, MCP, LSP, SSH, URL, QR, macOS, Linux.
   Keep commands, code, file paths and anything that looks like an identifier exactly as written
   (for example `opencode pair --remote`).

@@ -1,6 +1,7 @@
 package ai.opencode.feature.composer
 
 import ai.opencode.core.log.AppLog
+import ai.opencode.core.ui.APP_NAME
 import ai.opencode.core.ui.SFSymbol
 import android.Manifest
 import android.app.Notification
@@ -79,7 +80,7 @@ class DictationRecordingService : Service() {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
-            .setContentTitle("OpenCode")
+            .setContentTitle(APP_NAME)
             .setContentText(getString(R.string.composer_dictation_notification_text))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED)
         packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->

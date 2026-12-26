@@ -4,6 +4,10 @@ The Android app started as a port of the iOS app (`/Users/vogel/dev/opencode-ios
 differ from it on purpose. These files map each iOS source file to its Android counterpart, so a
 change on one side can be compared with the other. When comparing, read the Swift; iOS docs drift.
 
+This app is named **Augop.47** (`app_name`, `APP_NAME` in `core/ui/AppName.kt`); in UI text “OpenCode” means
+the software and server on the computer. The app runs from Android 11 (minSdk 30): calls newer than
+that are guarded, and AGSL shaders draw a plain shape or nothing below Android 13.
+
 Each area has one file listing **every** iOS source file it owns:
 
 | File | Module | iOS folders |

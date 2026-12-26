@@ -1,5 +1,6 @@
 package ai.opencode.feature.system.share
 
+import ai.opencode.core.ui.APP_NAME
 import ai.opencode.feature.system.LeftToRight
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.haptics.HapticsClient
@@ -151,12 +152,12 @@ class ShareActivity : ComponentActivity() {
 
     /**
      * Saves the share as the session's draft, then opens the app on it. The notification (and
-     * "Saved. Open OpenCode to continue") only stand in if launching fails.
+     * "Saved. Open Augop.47 to continue") only stand in if launching fails.
      */
     private fun continueInApp() {
         val model = holder.model ?: return
         if (holder.completed || !model.saveToContinue()) return
-        val title = model.current.destination?.title ?: "OpenCode"
+        val title = model.current.destination?.title ?: APP_NAME
         val opened = packageManager.getLaunchIntentForPackage(packageName) != null &&
             runCatching { SystemActionActivity.openApp(this) }.isSuccess
         if (opened) {

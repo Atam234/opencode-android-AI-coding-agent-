@@ -3,6 +3,7 @@ package ai.opencode.feature.system.widgets.home
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.strings.localized
 import ai.opencode.core.ui.AppTheme
+import ai.opencode.core.ui.APP_NAME
 import ai.opencode.core.ui.AppearanceColorScheme
 import ai.opencode.core.ui.OpenCodeColors
 import ai.opencode.core.ui.ThemeSharedKeys
@@ -287,14 +288,17 @@ fun HomeWidgetCode(text: String, modifier: GlanceModifier = GlanceModifier, maxL
     }
 }
 
-/** The pixel wordmark, muted. */
+/** The app's name, muted. */
 @Composable
 fun HomeWidgetWordmark(width: Dp = 156.dp) {
-    Image(
-        provider = ImageProvider(R.drawable.ic_opencode_wordmark),
-        contentDescription = null,
-        modifier = GlanceModifier.size(width, width * 7 / 39),
-        colorFilter = ColorFilter.tint(ColorProvider(day = Color(0xFFD2D2D2), night = Color(0xFF4E4E4E))),
+    Text(
+        APP_NAME,
+        style = TextStyle(
+            color = ColorProvider(day = Color(0xFFD2D2D2), night = Color(0xFF4E4E4E)),
+            fontSize = (width.value * 7 / 39).sp,
+            fontWeight = FontWeight.Bold,
+        ),
+        maxLines = 1,
     )
 }
 
