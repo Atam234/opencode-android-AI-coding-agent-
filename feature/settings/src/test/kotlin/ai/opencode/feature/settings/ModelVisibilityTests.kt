@@ -10,6 +10,7 @@ import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.ModelVisibility
+import ai.opencode.server.model.OpenCodeKeyProvider
 import ai.opencode.server.model.OpenCodeModel
 import ai.opencode.server.model.OpenCodeModelCatalog
 import kotlinx.coroutines.test.runTest
@@ -74,6 +75,48 @@ class ModelVisibilityTests {
         store.send(Action.ResetTapped)
         assertEquals(emptyMap<String, ModelVisibility>(), shared.get(key))
         store.send(Action.ResetTapped)
+        store.finish()
+    }
+
+    /** Android only: Settings › API Key. */
+    @Test fun aProviderKeyIsSavedOnTheServerAndRemoved() = runTest {
+        val calls = mutableListOf<String>()
+        val groq = OpenCodeKeyProvider("groq", "Groq")
+        val withKey = groq.copy(connections = listOf(OpenCodeKeyProvider.Connection("cred_1", "Groq")))
+        var listed = listOf(OpenCodeKeyProvider("abacus", "Abacus"), groq)
+        var failure: OpenCodeClientError? = OpenCodeClientError("No")
+        val store = TestStore(ProviderKeysFeature.State(server), ProviderKeysFeature(), this) {
+            this[OpenCodeClient] = OpenCodeClient.testValue.copy(
+                keyProviders = { listed },
+                connectProviderKey = { _, id, key ->
+                    failure?.let { throw it }
+                    calls += "$id $key"
+                },
+                removeCredential = { _, id -> calls += id },
+            )
+            this[HapticsClient] = HapticsRecorder().client
+        }
+        store.send(ProviderKeysFeature.Action.Task) { it.copy(isLoading = true) }
+        store.receive(ProviderKeysFeature.Action.Loaded(Result.success(listed))) { it.copy(isLoading = false, providers = listed) }
+        assertEquals(listOf("groq", "abacus"), store.state.matching("").map { it.id })
+
+        val add = ProviderKeysFeature.Prompt.Add(groq)
+        store.send(ProviderKeysFeature.Action.ProviderTapped(groq)) { it.copy(prompt = add) }
+        store.send(ProviderKeysFeature.Action.SaveTapped("  "))
+        store.send(ProviderKeysFeature.Action.SaveTapped("k")) { it.copy(isSaving = true) }
+        store.receive(ProviderKeysFeature.Action.ChangeFinished("No")) { it.copy(isSaving = false, saveError = "No") }
+        failure = null
+        store.send(ProviderKeysFeature.Action.SaveTapped(" k ")) { it.copy(isSaving = true, saveError = null) }
+        listed = listOf(withKey)
+        store.receive(ProviderKeysFeature.Action.ChangeFinished(null)) { it.copy(isSaving = false, prompt = null, isLoading = true) }
+        store.receive(ProviderKeysFeature.Action.Loaded(Result.success(listOf(withKey)))) { it.copy(isLoading = false, providers = listOf(withKey)) }
+
+        store.send(ProviderKeysFeature.Action.ConnectionTapped("cred_1", "Groq")) { it.copy(prompt = ProviderKeysFeature.Prompt.Remove("cred_1", "Groq")) }
+        store.send(ProviderKeysFeature.Action.RemoveConfirmed) { it.copy(isSaving = true) }
+        listed = listOf(groq)
+        store.receive(ProviderKeysFeature.Action.ChangeFinished(null)) { it.copy(isSaving = false, prompt = null, isLoading = true) }
+        store.receive(ProviderKeysFeature.Action.Loaded(Result.success(listOf(groq)))) { it.copy(isLoading = false, providers = listOf(groq)) }
+        assertEquals(listOf("groq k", "cred_1"), calls)
         store.finish()
     }
 

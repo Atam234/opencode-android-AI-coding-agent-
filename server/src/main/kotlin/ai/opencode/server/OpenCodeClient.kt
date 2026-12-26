@@ -18,6 +18,9 @@ import ai.opencode.server.live.requestClearRevert
 import ai.opencode.server.live.requestCommands
 import ai.opencode.server.live.requestCompactSession
 import ai.opencode.server.live.requestCompleteIntegrationOAuth
+import ai.opencode.server.live.requestConnectProviderKey
+import ai.opencode.server.live.requestKeyProviders
+import ai.opencode.server.live.requestRemoveCredential
 import ai.opencode.server.live.requestContextUsage
 import ai.opencode.server.live.requestCreateSession
 import ai.opencode.server.live.requestDeleteSession
@@ -82,6 +85,7 @@ import ai.opencode.server.live.requestViewSession
 import ai.opencode.server.live.requestWaitForIdle
 import ai.opencode.server.live.subscribeEventsSharingWindows
 import ai.opencode.server.live.uploadFile
+import ai.opencode.server.model.OpenCodeKeyProvider
 import ai.opencode.server.model.FileReadTarget
 import ai.opencode.server.model.OpenCodeAutocompleteAgent
 import ai.opencode.server.model.OpenCodeAutocompleteCommand
@@ -241,6 +245,11 @@ data class OpenCodeClient(
     val integrationOAuthStatus: suspend (server: OpenCodeServer, integrationID: String, attemptID: String) -> OpenCodeOAuthStatus,
     val completeIntegrationOAuth: suspend (server: OpenCodeServer, integrationID: String, attemptID: String, code: String) -> Unit,
     val cancelIntegrationOAuth: suspend (server: OpenCodeServer, integrationID: String, attemptID: String) -> Unit,
+    /** The providers the server takes an API key for. */
+    val keyProviders: suspend (server: OpenCodeServer) -> List<OpenCodeKeyProvider>,
+    /** Saves the provider's API key on the server. */
+    val connectProviderKey: suspend (server: OpenCodeServer, integrationID: String, key: String) -> Unit,
+    val removeCredential: suspend (server: OpenCodeServer, credentialID: String) -> Unit,
     /** Skills available in `directory` (`GET /api/skill`). */
     val skills: suspend (server: OpenCodeServer, directory: String?) -> List<OpenCodeAutocompleteSkill>,
     /** Subagents available in `directory` (`GET /api/agent`). */
@@ -375,6 +384,9 @@ data class OpenCodeClient(
             integrationOAuthStatus = ::requestIntegrationOAuthStatus,
             completeIntegrationOAuth = ::requestCompleteIntegrationOAuth,
             cancelIntegrationOAuth = ::requestCancelIntegrationOAuth,
+            keyProviders = ::requestKeyProviders,
+            connectProviderKey = ::requestConnectProviderKey,
+            removeCredential = ::requestRemoveCredential,
             skills = ::requestSkills,
             agents = ::requestAgents,
             primaryAgents = ::requestPrimaryAgents,
@@ -463,6 +475,9 @@ data class OpenCodeClient(
                     integrationOAuthStatus = { _, _, _ -> OpenCodeOAuthStatus.Pending },
                     completeIntegrationOAuth = { _, _, _, _ -> },
                     cancelIntegrationOAuth = { _, _, _ -> },
+                    keyProviders = { unimplemented("keyProviders") },
+                    connectProviderKey = { _, _, _ -> unimplemented("connectProviderKey") },
+                    removeCredential = { _, _ -> unimplemented("removeCredential") },
                     skills = { _, _ -> emptyList() },
                     agents = { _, _ -> emptyList() },
                     primaryAgents = { _, _ -> emptyList() },

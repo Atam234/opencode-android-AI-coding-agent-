@@ -649,9 +649,18 @@ internal data class MCPServerPayload(val name: String, val status: Status, val i
 }
 
 @Serializable
-internal data class IntegrationPayload(val id: String, val name: String, val connections: List<Connection>) {
+internal data class IntegrationPayload(
+    val id: String,
+    val name: String,
+    val connections: List<Connection>,
+    val methods: List<Method> = emptyList(),
+) {
+    /** [form]: details the provider needs besides the key, such as a resource name. */
     @Serializable
-    data class Connection(val type: String, val label: String? = null, val method: String? = null, val name: String? = null)
+    data class Method(val type: String, val form: JsonElement? = null)
+
+    @Serializable
+    data class Connection(val type: String, val id: String? = null, val label: String? = null, val method: String? = null, val name: String? = null)
 }
 
 @Serializable

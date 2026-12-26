@@ -16,6 +16,7 @@ import ai.opencode.server.model.OpenCodeAutocompleteFile
 import ai.opencode.server.model.OpenCodeAutocompleteMentions
 import ai.opencode.server.model.OpenCodeAutocompleteSkill
 import ai.opencode.server.model.OpenCodeDelivery
+import ai.opencode.server.model.OpenCodeKeyProvider
 import ai.opencode.server.model.OpenCodeMCPServer
 import ai.opencode.server.model.OpenCodeModelCatalog
 import ai.opencode.server.model.OpenCodeModelRef
@@ -202,6 +203,39 @@ internal suspend fun requestCancelIntegrationOAuth(server: OpenCodeServer, integ
         timeout = 15.seconds,
         server = server,
     )
+}
+
+@Serializable private data class KeyBody(val key: String)
+
+/** Providers that connect with a key alone, plus any already connected. No `location`, as [requestServerCapabilities]. */
+internal suspend fun requestKeyProviders(server: OpenCodeServer): List<OpenCodeKeyProvider> =
+    request<LocatedPayload<List<IntegrationPayload>>>("/api/integration", timeout = 20.seconds, server = server).data
+        .filter { provider -> provider.connections.isNotEmpty() || provider.methods.any { it.type == "key" && it.form == null } }
+        .map { provider ->
+            OpenCodeKeyProvider(
+                id = provider.id,
+                name = provider.name,
+                connections = provider.connections.map {
+                    OpenCodeKeyProvider.Connection(it.id.takeIf { _ -> it.type == "credential" }, it.label ?: it.name ?: "")
+                },
+            )
+        }
+
+internal suspend fun requestConnectProviderKey(server: OpenCodeServer, integrationID: String, key: String) {
+    perform(
+        "/api/integration/${pathComponent(integrationID)}/connect/key",
+        method = "POST",
+        body = encodedBody(KeyBody(key)),
+        timeout = 30.seconds,
+        idempotency = RequestIdempotency.Unsafe,
+        server = server,
+    )
+    OpenCodeReadCache.shared.forgetModelCatalogs(server.persistenceID)
+}
+
+internal suspend fun requestRemoveCredential(server: OpenCodeServer, credentialID: String) {
+    perform("/api/credential/${pathComponent(credentialID)}", method = "DELETE", timeout = 15.seconds, server = server)
+    OpenCodeReadCache.shared.forgetModelCatalogs(server.persistenceID)
 }
 
 internal fun MCPServerPayload.server(): OpenCodeMCPServer {

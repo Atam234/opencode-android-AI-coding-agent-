@@ -13,6 +13,7 @@ import ai.opencode.server.model.OpenCodeDelivery
 import ai.opencode.server.model.OpenCodeGoal
 import ai.opencode.server.model.OpenCodeOutgoingAttachment
 import ai.opencode.server.model.OpenCodeJob
+import ai.opencode.server.model.OpenCodeKeyProvider
 import ai.opencode.server.model.OpenCodeShell
 import ai.opencode.server.model.OpenCodeShellOutputPage
 import ai.opencode.server.testing.WireFixture
@@ -56,6 +57,31 @@ class WireRequestTests {
         }
         fail("Expected an OpenCodeClientError")
         throw AssertionError()
+    }
+
+    /** Android only: Settings › API Key. */
+    @Test
+    fun providerKeysAreListedConnectedAndRemoved() = runTest {
+        val integrations = """
+        {"location":{"directory":"/work"},"data":[
+          {"id":"groq","name":"Groq","methods":[{"type":"key"},{"type":"env","names":["GROQ_API_KEY"]}],
+           "connections":[{"type":"credential","id":"cred_1","label":"Groq"},{"type":"env","name":"GROQ_API_KEY"}]},
+          {"id":"azure","name":"Azure","methods":[{"type":"key","form":[{"key":"resourceName","type":"string"}]}],"connections":[]},
+          {"id":"github-copilot","name":"GitHub Copilot","methods":[{"id":"device","type":"oauth","label":"Sign in"}],"connections":[]}
+        ]}
+        """.trimIndent()
+        withFixture(WireFixture { if (it.method == "GET") Reply.Json(200, integrations) else Reply.status(204) }) { fixture ->
+            val client = OpenCodeClient.liveValue
+            val connections = listOf(OpenCodeKeyProvider.Connection("cred_1", "Groq"), OpenCodeKeyProvider.Connection(null, "GROQ_API_KEY"))
+            assertEquals(listOf(OpenCodeKeyProvider("groq", "Groq", connections)), client.keyProviders(fixture.server))
+            client.connectProviderKey(fixture.server, "groq", "gsk_1")
+            client.removeCredential(fixture.server, "cred_1")
+            assertEquals(
+                listOf("GET /api/integration", "POST /api/integration/groq/connect/key", "DELETE /api/credential/cred_1"),
+                fixture.requests.map { it.route },
+            )
+            assertEquals(json("""{"key":"gsk_1"}"""), fixture.requests[1].json())
+        }
     }
 
     @Test

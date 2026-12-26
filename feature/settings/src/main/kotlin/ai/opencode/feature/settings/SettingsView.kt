@@ -136,6 +136,7 @@ private fun SettingsPageContent(store: SettingsStore, page: SettingsPage) {
         SettingsPage.Sessions -> SessionsSettingsView(store)
         SettingsPage.Models -> ModelVisibilitySettingsView(store)
         is SettingsPage.ModelProvider -> ModelVisibilityProviderView(store, page.providerID)
+        SettingsPage.ProviderKeys -> ProviderKeysSettingsView(store)
         SettingsPage.Voice -> VoiceSettingsView(store)
         is SettingsPage.VoiceProvider -> VoiceProviderDetailPage(store, page.opensAccount)
         SettingsPage.VoiceAccount -> VoiceProviderAccountPage(store)
@@ -248,6 +249,7 @@ private fun SettingsRootPage(store: SettingsStore) {
     val voiceModeEnabled by remember { shared(SharedKeys.voiceModeEnabled).flow }.collectAsState()
     val developerMode by remember { shared(SharedKeys.developerMode).flow }.collectAsState()
     val hideModels by remember { shared(ExperimentalFeature.hideModels.key).flow }.collectAsState()
+    val hasServer by store.observe { it.server != null }
     val notificationPermission by store.observe { it.notifications.permission }
     val returnFocus = rememberSettingsReturnFocus(store, page = null)
     val push = { page: SettingsPage ->
@@ -281,6 +283,12 @@ private fun SettingsRootPage(store: SettingsStore) {
                 if (ExperimentalFeature.hideModels.isActive(hideModels)) {
                     SettingsDivider(inset = true)
                     SettingsRow(stringResource(R.string.settings_models_title), "cpu", SettingsTint.Teal, modifier = returnFocus.on(SettingsPage.Models)) { push(SettingsPage.Models) }
+                }
+                if (hasServer) {
+                    SettingsDivider(inset = true)
+                    SettingsRow(stringResource(R.string.settings_voice_api_key_title), "key", SettingsTint.Teal, modifier = returnFocus.on(SettingsPage.ProviderKeys)) {
+                        push(SettingsPage.ProviderKeys)
+                    }
                 }
                 SettingsDivider(inset = true)
                 SettingsRow(stringResource(R.string.settings_voice_title), "waveform", SettingsTint.Indigo, modifier = returnFocus.on(SettingsPage.Voice), badge = if (voiceModeEnabled) stringResource(R.string.settings_value_on) else null) {

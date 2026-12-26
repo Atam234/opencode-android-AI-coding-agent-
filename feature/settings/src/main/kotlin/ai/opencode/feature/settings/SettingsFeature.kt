@@ -40,6 +40,8 @@ sealed interface SettingsPage {
     data object Models : SettingsPage
     /** Settings › Models › one provider (`ModelVisibilityProviderView`). */
     data class ModelProvider(val providerID: String) : SettingsPage
+    /** Settings › API Key: the model providers' keys saved on the server. */
+    data object ProviderKeys : SettingsPage
     data object Voice : SettingsPage
     /** Settings › Voice › Voice Provider; [opensAccount] pushes Your Account over it. */
     data class VoiceProvider(val opensAccount: Boolean = false) : SettingsPage
@@ -97,6 +99,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         val whatsNew: WhatsNewFeature.State = WhatsNewFeature.State(),
         val serverDetails: ServerDetailsFeature.State? = null,
         val modelVisibility: ModelVisibilityFeature.State? = null,
+        val providerKeys: ProviderKeysFeature.State? = null,
         val voice: VoiceSettingsFeature.State = VoiceSettingsFeature.State(),
     ) {
         enum class Root { settings, whatsNew }
@@ -146,6 +149,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         data class WhatsNew(val action: WhatsNewFeature.Action) : Action
         data class ServerDetails(val action: ServerDetailsFeature.Action) : Action
         data class ModelVisibility(val action: ModelVisibilityFeature.Action) : Action
+        data class ProviderKeys(val action: ProviderKeysFeature.Action) : Action
         data class Voice(val action: VoiceSettingsFeature.Action) : Action
 
         data class Delegate(val action: SettingsDelegate) : Action
@@ -197,7 +201,15 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         ),
         ifLet(
             parent = ifLet(
-                parent = core,
+                parent = ifLet(
+                    parent = core,
+                    state = { it.providerKeys },
+                    setState = { s, c -> s.copy(providerKeys = c) },
+                    action = { (it as? Action.ProviderKeys)?.action },
+                    embed = { Action.ProviderKeys(it) },
+                    child = ProviderKeysFeature(),
+                    childID = { it.server.persistenceID },
+                ),
                 state = { it.serverDetails },
                 setState = { s, c -> s.copy(serverDetails = c) },
                 action = { (it as? Action.ServerDetails)?.action },
@@ -240,12 +252,16 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
             if (serverChanged && next.modelVisibility != null) {
                 next = next.copy(modelVisibility = action.server?.let { ModelVisibilityFeature.State(it) })
             }
+            if (serverChanged && next.providerKeys != null) {
+                next = next.copy(providerKeys = action.server?.let { ProviderKeysFeature.State(it) })
+            }
             Reduced(
                 next,
                 if (serverChanged) {
                     Effect.merge(
                         leaveServerDetails(state.serverDetails),
                         if (next.modelVisibility != null) Effect.send(Action.ModelVisibility(ModelVisibilityFeature.Action.Task)) else Effect.none(),
+                        if (next.providerKeys != null) Effect.send(Action.ProviderKeys(ProviderKeysFeature.Action.Task)) else Effect.none(),
                     )
                 } else {
                     Effect.none()
@@ -261,7 +277,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         )
         is Action.Settings -> Reduced(state)
         is Action.WhatsNew -> whatsNew(state, action.action)
-        is Action.ServerDetails, is Action.ModelVisibility, is Action.Voice -> Reduced(state)
+        is Action.ServerDetails, is Action.ModelVisibility, is Action.ProviderKeys, is Action.Voice -> Reduced(state)
         is Action.Delegate -> when (action.action) {
             else -> Reduced(state)
         }
@@ -291,6 +307,8 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
                 if (server != null && next.modelVisibility?.server?.persistenceID != server.persistenceID) {
                     next = next.copy(modelVisibility = ModelVisibilityFeature.State(server))
                 }
+            SettingsPage.ProviderKeys ->
+                if (server != null) next = next.copy(providerKeys = ProviderKeysFeature.State(server))
             else -> Unit
         }
         return Reduced(next)
@@ -301,6 +319,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         var next = state.copy(path = path)
         if (SettingsPage.ServerDetails !in path) next = next.copy(serverDetails = null)
         if (path.none { it == SettingsPage.Models || it is SettingsPage.ModelProvider }) next = next.copy(modelVisibility = null)
+        if (SettingsPage.ProviderKeys !in path) next = next.copy(providerKeys = null)
         var effect: Effect<Action> = Effect.none()
         if (SettingsPage.CallVoicePicker in state.path && SettingsPage.CallVoicePicker !in path) {
             effect = Effect.send(Action.Voice(VoiceSettingsFeature.Action.VoicePickerDisappeared))

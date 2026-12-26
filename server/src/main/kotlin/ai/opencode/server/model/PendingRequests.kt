@@ -104,6 +104,12 @@ data class OpenCodeAccount(val integrationID: String, val provider: String, val 
     val id: String get() = "$integrationID|${method.rawValue}|$label"
 }
 
+/** A model provider the server takes an API key for (`GET /api/integration`). */
+data class OpenCodeKeyProvider(val id: String, val name: String, val connections: List<Connection> = emptyList()) {
+    /** [credentialID] is null for a key from the server's environment, which only the server can remove. */
+    data class Connection(val credentialID: String?, val label: String)
+}
+
 /** A sign-in attempt from `POST /api/integration/{id}/connect/oauth`: open [url]. */
 data class OpenCodeOAuthAttempt(val attemptID: String, val url: URI, val instructions: String, val mode: Mode) {
     enum class Mode(val rawValue: String) { Auto("auto"), Code("code") }
