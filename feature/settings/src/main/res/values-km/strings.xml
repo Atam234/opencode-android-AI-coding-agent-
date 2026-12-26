@@ -31,6 +31,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">ចាប់ផ្តើមដោយស្វ័យប្រវត្តិ</string>
+    <string name="settings_codespace_message">ចាប់ផ្តើម Codespace នេះពេលអ្នកបើកកម្មវិធី ហើយបញ្ឈប់វា 5 នាទីក្រោយអ្នកចាកចេញ លើកលែងតែមានសម័យកំពុងធ្វើការ។ ត្រូវការ GitHub token ដែលមានសិទ្ធិ “codespace”។</string>
     <string name="settings_models_title">ម៉ូដែល</string>
     <string name="settings_models_mode_hide">លាក់</string>
     <string name="settings_models_mode_only_show">បង្ហាញតែ</string>

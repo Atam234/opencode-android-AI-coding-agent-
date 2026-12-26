@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Худкор оғоз кардан</string>
+    <string name="settings_codespace_message">Ҳангоми кушодани барнома ин Codespace-ро оғоз мекунад ва 5 дақиқа пас аз баромадан қатъ мекунад, агар ягон ҷаласа кор накунад. Токени GitHub бо иҷозати «codespace» лозим аст.</string>
     <string name="settings_models_title">Моделҳо</string>
     <string name="settings_models_mode_hide">Пинҳон кардан</string>
     <string name="settings_models_mode_only_show">Танҳо нишон додан</string>

@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Start automatisk</string>
+    <string name="settings_codespace_message">Starter dette Codespace, når du åbner appen, og stopper det 5 minutter efter, du forlader den, medmindre en session arbejder. Kræver et GitHub-token med “codespace”-scope.</string>
     <string name="settings_models_title">Modeller</string>
     <string name="settings_models_mode_hide">Skjul</string>
     <string name="settings_models_mode_only_show">Vis kun</string>

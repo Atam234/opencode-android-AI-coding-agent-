@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">ავტომატური გაშვება</string>
+    <string name="settings_codespace_message">აპის გახსნისას უშვებს ამ Codespace-ს და აჩერებს გასვლიდან 5 წუთში, თუ სესია არ მუშაობს. საჭიროა GitHub-ის ტოკენი „codespace“ უფლებით.</string>
     <string name="settings_models_title">მოდელები</string>
     <string name="settings_models_mode_hide">დამალვა</string>
     <string name="settings_models_mode_only_show">მხოლოდ არჩეულების ჩვენება</string>

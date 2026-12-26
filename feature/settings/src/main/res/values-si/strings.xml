@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">ස්වයංක්‍රීයව අරඹන්න</string>
+    <string name="settings_codespace_message">යෙදුම විවෘත කරන විට මෙම Codespace අරඹා, සැසියක් ක්‍රියා නොකරන්නේ නම් ඔබ පිටව මිනිත්තු 5කට පසු නවත්වයි. “codespace” අවසරය ඇති GitHub ටෝකනයක් අවශ්‍යයි.</string>
     <string name="settings_models_title">ආකෘති</string>
     <string name="settings_models_mode_hide">සඟවන්න</string>
     <string name="settings_models_mode_only_show">පමණක් පෙන්වන්න</string>

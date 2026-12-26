@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Byrja sjálvvirkandi</string>
+    <string name="settings_codespace_message">Byrjar hetta Codespace, tá tú letur appina upp, og steðgar tí 5 minuttir eftir at tú fert, um eingin seta arbeiðir. Krevur eitt GitHub-token við “codespace”-atgongd.</string>
     <string name="settings_models_title">Fyrimyndir</string>
     <string name="settings_models_mode_hide">Goym</string>
     <string name="settings_models_mode_only_show">Vís bert</string>

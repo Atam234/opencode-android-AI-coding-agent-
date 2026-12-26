@@ -465,6 +465,9 @@ object ServerSharedKeys {
     /** Every server you've connected to, most recent first. */
     val savedServers = SharedKey.keychain<List<OpenCodeServer>>("saved-servers", emptyList())
 
+    /** Starts and stops the Codespace a server runs in ([CodespacesClient]). Never log it. */
+    val gitHubToken = SharedKey.keychain<String?>("github-token", null)
+
     /** Agent Selection: the primary agents last listed, for Settings › Composer › Default Agent. */
     val knownPrimaryAgents = SharedKey.fileStorage<List<ai.opencode.server.model.OpenCodeAutocompleteAgent>>(
         FileDirectory.Documents,

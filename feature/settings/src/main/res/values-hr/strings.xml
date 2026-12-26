@@ -33,6 +33,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Automatsko pokretanje</string>
+    <string name="settings_codespace_message">Pokreće ovaj Codespace kada otvorite aplikaciju i zaustavlja ga 5 minuta nakon što izađete, osim ako neka sesija radi. Potreban je GitHub token s opsegom „codespace”.</string>
     <string name="settings_models_title">Modeli</string>
     <string name="settings_models_mode_hide">Sakrij</string>
     <string name="settings_models_mode_only_show">Prikaži samo</string>

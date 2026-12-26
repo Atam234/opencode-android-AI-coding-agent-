@@ -84,6 +84,56 @@ class WireRequestTests {
         }
     }
 
+    /** Android only: Settings › Start Automatically. */
+    @Test
+    fun aStoppedCodespaceIsStartedAndStopped() = runTest {
+        val server = OpenCodeServer(url = "https://my-space-q7-4096.app.github.dev", username = "opencode", password = "pw")
+        assertEquals("my-space-q7", server.codespaceName)
+        assertNull(OpenCodeServer(url = "https://example.com", username = "", password = "").codespaceName)
+        val calls = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val states = ArrayDeque(listOf("ShuttingDown", "Shutdown", "Starting", "Available"))
+        val health = ArrayDeque(listOf(404, 302, 401, null))
+        var startStatus = 200
+        TestNetworkBlock.registerMock("api.github.com") { chain ->
+            val request = chain.request()
+            assertEquals("Bearer ghp_1", request.header("Authorization"))
+            calls += "${request.method} ${request.url.encodedPath.removePrefix("/user/codespaces/")}"
+            val status = if (request.url.encodedPath.endsWith("/start")) startStatus else 200
+            okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(status).message("")
+                .body("""{"state":"${if (request.method == "GET") states.removeFirst() else ""}"}""".toResponseBody()).build()
+        }
+        val token = ai.opencode.core.sharing.shared(ServerSharedKeys.gitHubToken)
+        try {
+            withDependenciesSuspending({
+                this[Clock] = ImmediateClock()
+                this[OpenCodeClient] = OpenCodeClient.testValue.copy(
+                    health = { health.removeFirst()?.let { throw OpenCodeClientError("No", statusCode = it) } },
+                )
+            }) {
+                val client = CodespacesClient.liveValue
+                assertFalse("No token saved", client.wake(server))
+                assertTrue(calls.isEmpty())
+                token.set("ghp_1")
+                assertTrue(client.wake(server))
+                assertTrue("Waits for the server, not only the machine", health.isEmpty())
+                assertEquals(listOf("GET my-space-q7", "GET my-space-q7", "POST my-space-q7/start", "GET my-space-q7", "GET my-space-q7"), calls.toList())
+
+                calls.clear()
+                states += "Available"
+                assertFalse("Already running", client.wake(server))
+                client.stop(server)
+                assertEquals(listOf("GET my-space-q7", "POST my-space-q7/stop"), calls.toList())
+
+                states += "Shutdown"
+                startStatus = 402
+                assertEquals(402, expectClientError { client.wake(server) }.statusCode)
+            }
+        } finally {
+            token.set(null)
+            TestNetworkBlock.unregisterMock("api.github.com")
+        }
+    }
+
     @Test
     fun aSendToAFolderThatIsGoneSaysSo() = runTest {
         val body = """{"_tag":"LocationNotFoundError","location":{"directory":"/work/linked"},"message":"Location not found: /work/linked"}"""

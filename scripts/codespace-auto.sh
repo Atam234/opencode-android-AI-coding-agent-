@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# One-time setup inside a GitHub Codespace: OpenCode starts by itself whenever the Codespace starts.
+# Everything it needs lives in /workspaces/.augop, which survives a rebuild.
+set -euo pipefail
+
+BASE="${AUGOP_BASE:-/workspaces}"
+DIR="$BASE/.augop"
+TTY="${AUGOP_TTY:-/dev/tty}"
+
+if [ -z "${CODESPACE_NAME:-}" ]; then
+  echo "Sa loob ng Codespace ito dapat patakbuhin." >&2
+  exit 1
+fi
+PROJECT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+case "$PROJECT" in
+  "$BASE"/?*) ;;
+  *) echo "Pumunta muna sa folder ng proyekto mo, halimbawa: cd $BASE/opencode-cloud" >&2; exit 1 ;;
+esac
+
+umask 077
+mkdir -p "$DIR"
+exec 3<"$TTY"
+
+if [ ! -s "$DIR/password" ]; then
+  password=""
+  [ -s "$HOME/password.txt" ] && password="$(head -n 1 "$HOME/password.txt")"
+  if [ -z "$password" ]; then
+    printf 'Password ng server mo (Enter = gumawa ng bago): '
+    IFS= read -r password <&3 || true
+  fi
+  [ -n "$password" ] || password="$(openssl rand -hex 12)"
+  printf '%s\n' "$password" > "$DIR/password"
+fi
+
+printf 'I-paste ang GitHub token (hindi ito lalabas sa screen), tapos Enter: '
+IFS= read -rs token <&3 || true
+echo
+if [ -n "$token" ]; then
+  printf '%s\n' "$token" > "$DIR/github-token"
+elif [ ! -s "$DIR/github-token" ]; then
+  echo "Kailangan ang token. Patakbuhin ulit kapag mayroon na." >&2
+  exit 1
+fi
+printf '%s\n' "$PROJECT" > "$DIR/project"
+
+# A rebuild empties the home folder: copy the chats and settings out while the server is off.
+pkill -f "opencode serve" || true
+sleep 1
+for folder in .local/share/opencode .config/opencode; do
+  if [ -d "$HOME/$folder" ] && [ ! -L "$HOME/$folder" ] && [ ! -e "$DIR/data/$folder" ]; then
+    mkdir -p "$(dirname "$DIR/data/$folder")"
+    cp -a "$HOME/$folder" "$DIR/data/$folder"
+  fi
+done
+
+cat > "$DIR/start.sh" <<'START'
+#!/usr/bin/env bash
+# Runs OpenCode, restarts it if it ends, and makes its port public.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+PORT=4096
+export PATH="$DIR/npm/bin:$PATH"
+
+exec 9>"$DIR/lock"
+flock -n 9 || { echo "Tumatakbo na."; exit 0; }
+
+# Chats, API keys and settings live outside the container.
+keep() {
+  local home="$HOME/$1" kept="$DIR/data/$1"
+  [ -L "$home" ] && return
+  mkdir -p "$(dirname "$home")" "$(dirname "$kept")"
+  if [ -d "$home" ]; then
+    if [ -e "$kept" ]; then mv "$home" "$home.old-$(date +%s)"; else mv "$home" "$kept"; fi
+  fi
+  mkdir -p "$kept"
+  ln -s "$kept" "$home"
+}
+keep .local/share/opencode
+keep .config/opencode
+
+[ -x "$DIR/npm/bin/opencode" ] || npm install -g --prefix "$DIR/npm" @opencode/cli 9>&-
+
+make_public() {
+  local public=""
+  export GH_TOKEN
+  GH_TOKEN="$(cat "$DIR/github-token")"
+  # Checked for five minutes: a port can go back to private while the Codespace is still starting.
+  for _ in $(seq 1 60); do
+    if gh codespace ports -c "$CODESPACE_NAME" --json sourcePort,visibility -q ".[] | select(.sourcePort == $PORT) | .visibility" | grep -qx public; then
+      [ -n "$public" ] || echo "PUBLIC NA"
+      public=yes
+    else
+      public=""
+      gh codespace ports visibility "$PORT:public" -c "$CODESPACE_NAME"
+    fi
+    sleep 5
+  done
+  [ -n "$public" ] || echo "HINDI NAGING PUBLIC ang port"
+}
+make_public 9>&- &
+
+cd "$(cat "$DIR/project")" || exit 1
+export OPENCODE_PASSWORD="$(cat "$DIR/password")"
+while true; do
+  opencode serve --hostname 0.0.0.0 --port "$PORT" 9>&-
+  sleep 3
+done
+START
+chmod 700 "$DIR/start.sh"
+
+HOOK="setsid nohup bash $DIR/start.sh > $DIR/server.log 2>&1 < /dev/null & sleep 1"
+CONFIG="$PROJECT/.devcontainer/devcontainer.json"
+[ -f "$CONFIG" ] || { [ -f "$PROJECT/.devcontainer.json" ] && CONFIG="$PROJECT/.devcontainer.json"; }
+if [ ! -f "$CONFIG" ]; then
+  mkdir -p "$(dirname "$CONFIG")"
+  umask 022
+  cat > "$CONFIG" <<JSON
+{
+  "image": "mcr.microsoft.com/devcontainers/universal:latest",
+  "forwardPorts": [4096],
+  "postStartCommand": "$HOOK"
+}
+JSON
+elif ! grep -qF "$DIR/start.sh" "$CONFIG"; then
+  echo
+  echo "May sarili nang $CONFIG ang proyekto mo. Idagdag dito ang linyang ito:"
+  echo "  \"postStartCommand\": \"$HOOK\","
+fi
+
+echo
+echo "ADDRESS:  https://$CODESPACE_NAME-4096.app.github.dev"
+echo "USERNAME: opencode"
+echo "PASSWORD: nasa $DIR/password"
+echo
+echo "Huling hakbang: i-Rebuild ang Codespace (Command Palette → Codespaces: Rebuild Container)."

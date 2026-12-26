@@ -5,6 +5,7 @@ import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.TestClock
 import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
+import ai.opencode.server.CodespacesClient
 import ai.opencode.server.EventStreamOverflow
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
@@ -64,6 +65,36 @@ class EventStreamReconnectTests {
     private val connectionLost = matching("connectionLost") { it == HomeFeature.Action.ConnectionLost }
     private val snapshotRefreshed = matching("snapshotRefreshed") { it is HomeFeature.Action.SnapshotRefreshed }
     private val attentionRefreshed = matching("attentionRefreshed") { it is HomeFeature.Action.AttentionRefreshed }
+
+    /** Android only: Settings › Start Automatically. */
+    @Test
+    fun aStartedCodespaceReconnectsWithoutBackoff() = runTest {
+        val opened = AtomicInteger(0)
+        val woken = AtomicInteger(0)
+        val effects = effectScope()
+        val store = TestStore(HomeFeature.State(server, empty).streaming(), HomeFeature(), effects) {
+            this[Clock] = TestClock()
+            this[CodespacesClient] = CodespacesClient.testValue.copy(wake = { woken.incrementAndGet() == 1 })
+            this[OpenCodeClient] = OpenCodeClient.testValue.copy(
+                events = {
+                    if (opened.incrementAndGet() == 1) {
+                        flow { throw OpenCodeClientError("Stopped", statusCode = 404) }
+                    } else {
+                        Channel<OpenCodeServerEvent>(Channel.UNLIMITED).also { it.trySend(OpenCodeServerEvent.Connected) }.receiveAsFlow()
+                    }
+                },
+                homeSnapshot = { empty },
+                homeAttention = { _, _, _ -> emptySet() },
+            )
+        }
+        store.exhaustive = false
+        store.send(HomeFeature.Action.NetworkRerouted)
+        store.receive(connectionLost)
+        store.receive(serverConnected)
+        assertEquals(2, opened.get())
+        assertEquals(1, woken.get())
+        effects.cancel()
+    }
 
     private fun repeatedOverflows(useAlternate: Boolean) = runTest {
         val clock = TestClock()

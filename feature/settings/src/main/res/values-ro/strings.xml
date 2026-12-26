@@ -33,6 +33,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Pornește automat</string>
+    <string name="settings_codespace_message">Pornește acest Codespace când deschizi aplicația și îl oprește la 5 minute după ce ieși, dacă nu lucrează nicio sesiune. Necesită un token GitHub cu permisiunea „codespace”.</string>
     <string name="settings_models_title">Modele</string>
     <string name="settings_models_mode_hide">Ascunde</string>
     <string name="settings_models_mode_only_show">Afișează doar</string>

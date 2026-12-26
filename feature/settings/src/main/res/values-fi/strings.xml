@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Käynnistä automaattisesti</string>
+    <string name="settings_codespace_message">Käynnistää tämän Codespacen, kun avaat sovelluksen, ja pysäyttää sen 5 minuuttia poistumisesi jälkeen, ellei istunto ole käynnissä. Vaatii GitHub-tunnuksen, jolla on ”codespace”-oikeus.</string>
     <string name="settings_models_title">Mallit</string>
     <string name="settings_models_mode_hide">Piilota</string>
     <string name="settings_models_mode_only_show">Näytä vain</string>

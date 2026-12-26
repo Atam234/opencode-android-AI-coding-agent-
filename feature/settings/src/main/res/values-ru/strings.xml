@@ -34,6 +34,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Запускать автоматически</string>
+    <string name="settings_codespace_message">Запускает этот Codespace при открытии приложения и останавливает через 5 минут после выхода, если ни один сеанс не работает. Нужен токен GitHub с областью «codespace».</string>
     <string name="settings_models_title">Модели</string>
     <string name="settings_models_mode_hide">Скрыть</string>
     <string name="settings_models_mode_only_show">Показать только</string>

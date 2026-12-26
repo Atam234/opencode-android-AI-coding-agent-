@@ -34,6 +34,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Paleisti automatiškai</string>
+    <string name="settings_codespace_message">Paleidžia šį „Codespace“, kai atidarote programą, ir sustabdo praėjus 5 minutėms po išėjimo, nebent dirba sesija. Reikia „GitHub“ prieigos rakto su „codespace“ teise.</string>
     <string name="settings_models_title">Modeliai</string>
     <string name="settings_models_mode_hide">Slėpti</string>
     <string name="settings_models_mode_only_show">Rodyti tik</string>

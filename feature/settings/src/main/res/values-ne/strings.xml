@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">स्वचालित रूपमा सुरु गर्नुहोस्</string>
+    <string name="settings_codespace_message">एप खोल्दा यो Codespace सुरु गर्छ र कुनै सत्रले काम नगरिरहेको भए तपाईं बाहिरिएको ५ मिनेटपछि रोक्छ। “codespace” अनुमति भएको GitHub टोकन चाहिन्छ।</string>
     <string name="settings_models_title">मोडेलहरू</string>
     <string name="settings_models_mode_hide">लुकाउनुहोस्</string>
     <string name="settings_models_mode_only_show">मात्र देखाउनुहोस्</string>

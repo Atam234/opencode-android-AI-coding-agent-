@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Nis automatikisht</string>
+    <string name="settings_codespace_message">E nis këtë Codespace kur hapni aplikacionin dhe e ndal 5 minuta pasi të dilni, përveçse kur një sesion po punon. Kërkon një token GitHub me lejen “codespace”.</string>
     <string name="settings_models_title">Modelet</string>
     <string name="settings_models_mode_hide">Fshih</string>
     <string name="settings_models_mode_only_show">Trego vetëm</string>

@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">স্বয়ংক্রিয়ভাবে শুরু</string>
+    <string name="settings_codespace_message">অ্যাপ খুললে এই Codespace চালু করে এবং আপনি বেরিয়ে যাওয়ার ৫ মিনিট পরে বন্ধ করে, যদি কোনো সেশন কাজ না করে। “codespace” স্কোপসহ একটি GitHub টোকেন লাগবে।</string>
     <string name="settings_models_title">মডেল</string>
     <string name="settings_models_mode_hide">লুকান</string>
     <string name="settings_models_mode_only_show">শুধু দেখান</string>

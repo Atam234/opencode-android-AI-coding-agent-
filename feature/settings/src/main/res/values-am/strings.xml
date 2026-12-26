@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">በራስ-ሰር ጀምር</string>
+    <string name="settings_codespace_message">መተግበሪያውን ሲከፍቱ ይህን Codespace ያስጀምራል፣ ከወጡ ከ5 ደቂቃ በኋላም ያቆመዋል፣ ክፍለ-ጊዜ እየሰራ ካልሆነ በስተቀር። “codespace” ፈቃድ ያለው የGitHub token ያስፈልገዋል።</string>
     <string name="settings_models_title">ሞዴሎች</string>
     <string name="settings_models_mode_hide">ደብቅ</string>
     <string name="settings_models_mode_only_show">ብቻ አሳይ</string>

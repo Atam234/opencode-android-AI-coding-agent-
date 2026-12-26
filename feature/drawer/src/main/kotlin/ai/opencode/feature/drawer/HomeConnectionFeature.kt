@@ -14,6 +14,7 @@ import ai.opencode.feature.session.ServerFlowTunables
 import ai.opencode.server.ConnectionRoute
 import ai.opencode.server.EventStreamOverflow
 import ai.opencode.server.LocalNetworkPermission
+import ai.opencode.server.CodespacesClient
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodeServer
@@ -407,6 +408,7 @@ class HomeConnectionFeature : Reducer<HomeConnectionFeature.State, HomeConnectio
         val networkPath = dependency(NetworkPathClient)
         val link = dependency(ServerLinkClient)
         val clock = dependency(Clock)
+        val codespaces = dependency(CodespacesClient)
         return Effect.run<Action> { send ->
             val schedule = RetrySchedule(RetryPolicy.stream, clock, networkPath.retryEnvironment)
             val overflowSchedule = RetrySchedule(RetryPolicy.streamOverflow, clock, networkPath.retryEnvironment)
@@ -494,6 +496,16 @@ class HomeConnectionFeature : Reducer<HomeConnectionFeature.State, HomeConnectio
                     continue
                 }
                 races = server.candidateURLs.size > 1
+                val woke = try {
+                    codespaces.wake(server)
+                } catch (error: OpenCodeClientError) {
+                    log.notice { "Codespace didn’t start: ${error.logSummary}" }
+                    false
+                }
+                if (woke) {
+                    schedule.reset()
+                    continue
+                }
                 val pause = schedule.next(RetryVerdict.Transient(retryAfter = null)) ?: return@run
                 log.notice { "Reconnecting: ${pause.kind.logSummary}, sooner if the route changes or the server answers" }
                 val cued = AtomicBoolean(false)

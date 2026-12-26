@@ -52,6 +52,7 @@ import ai.opencode.feature.voice.VoiceFeature
 import ai.opencode.server.CachedHomeSnapshot
 import ai.opencode.server.ConnectionFailureDetail
 import ai.opencode.server.LocalNetworkPermission
+import ai.opencode.server.CodespacesClient
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.ServerLinkClient
 import ai.opencode.server.OpenCodeClientError
@@ -1148,11 +1149,19 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         if (!keepingHome) next = next.withoutHome()
         val link = dependency(ServerLinkClient)
         val localNetwork = dependency(LocalNetworkPermission)
+        val codespaces = dependency(CodespacesClient)
         val health = Effect.run<Action> { send ->
             // Android 17 asks on the first local network connection.
             if (localNetwork.blocks(attempt.server)) localNetwork.request()
             val result = try {
-                Result.success(link.probe(attempt.server))
+                Result.success(
+                    try {
+                        link.probe(attempt.server)
+                    } catch (error: OpenCodeClientError) {
+                        if (error.statusCode == 401 || !codespaces.wake(attempt.server)) throw error
+                        link.probe(attempt.server)
+                    },
+                )
             } catch (error: OpenCodeClientError) {
                 Result.failure(error)
             }

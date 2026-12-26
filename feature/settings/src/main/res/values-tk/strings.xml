@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Awtomatik başlat</string>
+    <string name="settings_codespace_message">Programmany açanyňyzda bu Codespace-i başladýar we sessiýa işlemeýän bolsa, çykanyňyzdan 5 minut soň duruzýar. “codespace” rugsatly GitHub tokeni gerek.</string>
     <string name="settings_models_title">Modeller</string>
     <string name="settings_models_mode_hide">Gizle</string>
     <string name="settings_models_mode_only_show">Diňe görkez</string>

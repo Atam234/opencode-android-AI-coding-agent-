@@ -34,6 +34,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Spúšťať automaticky</string>
+    <string name="settings_codespace_message">Spustí tento Codespace pri otvorení aplikácie a zastaví ho 5 minút po jej opustení, ak nepracuje žiadna relácia. Vyžaduje token GitHubu s oprávnením „codespace“.</string>
     <string name="settings_models_title">Modely</string>
     <string name="settings_models_mode_hide">Skryť</string>
     <string name="settings_models_mode_only_show">Zobraziť iba</string>

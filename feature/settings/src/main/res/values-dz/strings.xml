@@ -31,6 +31,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">རང་བཞིན་གྱིས་འགོ་བཙུགས།</string>
+    <string name="settings_codespace_message">གློག་རིམ་ཁ་ཕྱེ་བའི་སྐབས་ Codespace འདི་འགོ་བཙུགསཔ་ཨིན། ལཱ་ཡུན་ཅིག་ལཱ་འབད་མི་སྡོད་པ་ཅིན་ ཕྱིར་ཐོན་པའི་ཤུལ་ལས་ སྐར་མ་ ༥ གི་རྗེས་ལུ་བཀགཔ་ཨིན། “codespace” གནང་བ་ཡོད་པའི་ GitHub token དགོ།</string>
     <string name="settings_models_title">དཔེ་ཚད།</string>
     <string name="settings_models_mode_hide">སྦ་བཞག</string>
     <string name="settings_models_mode_only_show">རྐྱངམ་ཅིག་སྟོན།</string>

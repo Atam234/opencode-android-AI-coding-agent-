@@ -31,6 +31,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">အလိုအလျောက် စတင်ရန်</string>
+    <string name="settings_codespace_message">အက်ပ်ဖွင့်သောအခါ ဤ Codespace ကို စတင်ပြီး၊ စက်ရှင် အလုပ်မလုပ်နေပါက ထွက်ပြီး ၅ မိနစ်အကြာတွင် ရပ်ပါသည်။ “codespace” ခွင့်ပြုချက်ပါသော GitHub token လိုအပ်သည်။</string>
     <string name="settings_models_title">မော်ဒယ်များ</string>
     <string name="settings_models_mode_hide">ဖျောက်ရန်</string>
     <string name="settings_models_mode_only_show">ဒါတွေပဲ ပြရန်</string>

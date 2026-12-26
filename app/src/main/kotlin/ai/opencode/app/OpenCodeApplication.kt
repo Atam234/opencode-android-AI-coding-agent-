@@ -143,7 +143,13 @@ class OpenCodeApplication : Application(), Configuration.Provider {
         AgentImageSizeCache.live.warm()
         launchScope.launch {
             AppPhases.phases().collect { phase ->
-                if (phase == AppPhase.Background) launch(Dispatchers.IO) { voiceCallLog.persistOpenCalls() }
+                when (phase) {
+                    AppPhase.Active -> CodespaceStop.cancel(this@OpenCodeApplication)
+                    AppPhase.Background -> {
+                        CodespaceStop.schedule(this@OpenCodeApplication)
+                        launch(Dispatchers.IO) { voiceCallLog.persistOpenCalls() }
+                    }
+                }
             }
         }
     }

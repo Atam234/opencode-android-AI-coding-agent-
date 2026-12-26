@@ -31,6 +31,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">自動的に起動</string>
+    <string name="settings_codespace_message">アプリを開くとこの Codespace を起動し、離れてから 5 分後に停止します（セッションの作業中を除く）。「codespace」スコープを持つ GitHub トークンが必要です。</string>
     <string name="settings_models_title">モデル</string>
     <string name="settings_models_mode_hide">非表示</string>
     <string name="settings_models_mode_only_show">選択したモデルのみ表示</string>

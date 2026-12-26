@@ -31,6 +31,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Mulai Otomatis</string>
+    <string name="settings_codespace_message">Memulai Codespace ini saat Anda membuka aplikasi dan menghentikannya 5 menit setelah Anda keluar, kecuali ada sesi yang sedang bekerja. Memerlukan token GitHub dengan cakupan “codespace”.</string>
     <string name="settings_models_title">Model</string>
     <string name="settings_models_mode_hide">Sembunyikan</string>
     <string name="settings_models_mode_only_show">Hanya tampilkan</string>

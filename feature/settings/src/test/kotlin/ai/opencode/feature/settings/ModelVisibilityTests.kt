@@ -2,13 +2,16 @@ package ai.opencode.feature.settings
 
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.sharing.SharedStore
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.TestStore
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.feature.settings.ModelVisibilityFeature.Action
 import ai.opencode.feature.settings.ModelVisibilityFeature.State
+import ai.opencode.server.CodespacesClient
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.model.ModelVisibility
 import ai.opencode.server.model.OpenCodeKeyProvider
 import ai.opencode.server.model.OpenCodeModel
@@ -117,6 +120,27 @@ class ModelVisibilityTests {
         store.receive(ProviderKeysFeature.Action.ChangeFinished(null)) { it.copy(isSaving = false, prompt = null, isLoading = true) }
         store.receive(ProviderKeysFeature.Action.Loaded(Result.success(listOf(groq)))) { it.copy(isLoading = false, providers = listOf(groq)) }
         assertEquals(listOf("groq k", "cred_1"), calls)
+        store.finish()
+    }
+
+    /** Android only: Settings › Start Automatically. */
+    @Test fun aGitHubTokenIsSavedOnlyOnceItWorks() = runTest {
+        var failure: OpenCodeClientError? = OpenCodeClientError("No")
+        val token = SettingsTestShared().read { shared(ServerSharedKeys.gitHubToken) }
+        val store = TestStore(CodespaceFeature.State(gitHubToken = token), CodespaceFeature(), this) {
+            this[CodespacesClient] = CodespacesClient.testValue.copy(verify = { _, _ -> failure?.let { throw it } })
+            this[HapticsClient] = HapticsRecorder().client
+        }
+        store.send(CodespaceFeature.Action.Opened(server)) { it.copy(server = server) }
+        store.send(CodespaceFeature.Action.SaveTapped(" ghp_1 ")) { it.copy(isSaving = true) }
+        store.receive(CodespaceFeature.Action.Verified("ghp_1", "No")) { it.copy(isSaving = false, error = "No") }
+        assertEquals(null, token.value)
+        failure = null
+        store.send(CodespaceFeature.Action.SaveTapped("ghp_1")) { it.copy(isSaving = true, error = null) }
+        store.receive(CodespaceFeature.Action.Verified("ghp_1", null)) { it.copy(server = null, isSaving = false) }
+        assertEquals("ghp_1", token.value)
+        store.send(CodespaceFeature.Action.RemoveTapped)
+        assertEquals(null, token.value)
         store.finish()
     }
 

@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Automatikus indítás</string>
+    <string name="settings_codespace_message">Elindítja ezt a Codespace-t az alkalmazás megnyitásakor, és 5 perccel a kilépés után leállítja, ha nem dolgozik munkamenet. „codespace” jogosultságú GitHub-token kell hozzá.</string>
     <string name="settings_models_title">Modellek</string>
     <string name="settings_models_mode_hide">Elrejtés</string>
     <string name="settings_models_mode_only_show">Csak ezek</string>

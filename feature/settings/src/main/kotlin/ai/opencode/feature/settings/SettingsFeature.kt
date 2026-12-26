@@ -101,6 +101,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         val modelVisibility: ModelVisibilityFeature.State? = null,
         val providerKeys: ProviderKeysFeature.State? = null,
         val voice: VoiceSettingsFeature.State = VoiceSettingsFeature.State(),
+        val codespace: CodespaceFeature.State = CodespaceFeature.State(),
     ) {
         enum class Root { settings, whatsNew }
 
@@ -151,6 +152,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         data class ModelVisibility(val action: ModelVisibilityFeature.Action) : Action
         data class ProviderKeys(val action: ProviderKeysFeature.Action) : Action
         data class Voice(val action: VoiceSettingsFeature.Action) : Action
+        data class Codespace(val action: CodespaceFeature.Action) : Action
 
         data class Delegate(val action: SettingsDelegate) : Action
     }
@@ -198,6 +200,13 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
             action = { (it as? Action.Voice)?.action },
             embed = { Action.Voice(it) },
             child = VoiceSettingsFeature(),
+        ),
+        scope(
+            state = { it.codespace },
+            setState = { s, c -> s.copy(codespace = c) },
+            action = { (it as? Action.Codespace)?.action },
+            embed = { Action.Codespace(it) },
+            child = CodespaceFeature(),
         ),
         ifLet(
             parent = ifLet(
@@ -277,7 +286,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         )
         is Action.Settings -> Reduced(state)
         is Action.WhatsNew -> whatsNew(state, action.action)
-        is Action.ServerDetails, is Action.ModelVisibility, is Action.ProviderKeys, is Action.Voice -> Reduced(state)
+        is Action.ServerDetails, is Action.ModelVisibility, is Action.ProviderKeys, is Action.Voice, is Action.Codespace -> Reduced(state)
         is Action.Delegate -> when (action.action) {
             else -> Reduced(state)
         }

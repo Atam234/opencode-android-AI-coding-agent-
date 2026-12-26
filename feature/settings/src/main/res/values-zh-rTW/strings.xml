@@ -31,6 +31,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">自動啟動</string>
+    <string name="settings_codespace_message">開啟應用程式時啟動此 Codespace，離開 5 分鐘後停止，除非有工作階段正在執行。需要具有「codespace」權限的 GitHub 權杖。</string>
     <string name="settings_models_title">模型</string>
     <string name="settings_models_mode_hide">隱藏</string>
     <string name="settings_models_mode_only_show">僅顯示</string>

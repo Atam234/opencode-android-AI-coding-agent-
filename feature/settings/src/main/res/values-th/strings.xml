@@ -31,6 +31,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">เริ่มอัตโนมัติ</string>
+    <string name="settings_codespace_message">เริ่ม Codespace นี้เมื่อคุณเปิดแอป และหยุดหลังจากคุณออก 5 นาที เว้นแต่มีเซสชันกำลังทำงาน ต้องใช้โทเค็น GitHub ที่มีขอบเขต “codespace”</string>
     <string name="settings_models_title">โมเดล</string>
     <string name="settings_models_mode_hide">ซ่อน</string>
     <string name="settings_models_mode_only_show">แสดงเฉพาะ</string>

@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Avtomatik ishga tushirish</string>
+    <string name="settings_codespace_message">Ilovani ochganingizda bu Codespace’ni ishga tushiradi va seans ishlamayotgan bo‘lsa, chiqqaningizdan 5 daqiqa keyin to‘xtatadi. “codespace” ruxsatiga ega GitHub tokeni kerak.</string>
     <string name="settings_models_title">Modellar</string>
     <string name="settings_models_mode_hide">Yashirish</string>
     <string name="settings_models_mode_only_show">Faqat ko‘rsatish</string>

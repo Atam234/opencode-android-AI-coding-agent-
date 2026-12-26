@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Ræsa sjálfkrafa</string>
+    <string name="settings_codespace_message">Ræsir þetta Codespace þegar þú opnar appið og stöðvar það 5 mínútum eftir að þú ferð, nema lota sé í vinnslu. Þarf GitHub-tóka með „codespace“ heimild.</string>
     <string name="settings_models_title">Fyrirmyndir</string>
     <string name="settings_models_mode_hide">Fela</string>
     <string name="settings_models_mode_only_show">Sýna aðeins</string>

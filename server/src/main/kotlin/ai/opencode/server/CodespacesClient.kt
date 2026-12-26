@@ -1,0 +1,131 @@
+package ai.opencode.server
+
+import ai.opencode.core.dependencies.Clock
+import ai.opencode.core.dependencies.DependencyKey
+import ai.opencode.core.dependencies.dependency
+import ai.opencode.core.log.AppLog
+import ai.opencode.core.sharing.shared
+import ai.opencode.core.strings.localized
+import ai.opencode.server.live.awaitResponse
+import ai.opencode.server.retry.TransportFailure
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/** The GitHub Codespace this server runs in, from its forwarded port's address; null anywhere else. */
+val OpenCodeServer.codespaceName: String?
+    get() = CODESPACE_ADDRESS.matchEntire(url.trim())?.groupValues?.get(1)
+
+private val CODESPACE_ADDRESS = Regex("""https://([a-z0-9-]+)-\d+\.app\.github\.dev/?""", RegexOption.IGNORE_CASE)
+
+/** Starts and stops the Codespace a server runs in, with the GitHub token saved in Settings. */
+data class CodespacesClient(
+    /** Checks that [token] can see [server]'s Codespace. Throws [OpenCodeClientError]. */
+    val verify: suspend (server: OpenCodeServer, token: String) -> Unit,
+    /**
+     * Starts [server]'s Codespace if it's stopped and waits for the server to answer. False when there
+     * was nothing to start: no token, not a Codespace, or already running. Throws [OpenCodeClientError].
+     */
+    val wake: suspend (server: OpenCodeServer) -> Boolean,
+    /** Throws [OpenCodeClientError]. */
+    val stop: suspend (server: OpenCodeServer) -> Unit,
+) {
+    companion object Key : DependencyKey<CodespacesClient> {
+        override val liveValue = CodespacesClient(
+            verify = { server, token -> server.codespaceName?.let { codespaceState(it, token) } },
+            wake = ::wakeCodespace,
+            stop = { server ->
+                val token = shared(ServerSharedKeys.gitHubToken).value
+                val name = server.codespaceName
+                if (token != null && name != null) {
+                    gitHub("POST", "$name/stop", token)
+                    AppLog.app.info("Codespace stop requested")
+                }
+            },
+        )
+
+        override val testValue = CodespacesClient(verify = { _, _ -> }, wake = { false }, stop = {})
+    }
+}
+
+private val wakeTimeout = 4.minutes
+private val pollInterval = 3.seconds
+private const val maximumRejections = 20
+
+private suspend fun wakeCodespace(server: OpenCodeServer): Boolean {
+    val name = server.codespaceName ?: return false
+    val token = shared(ServerSharedKeys.gitHubToken).value ?: return false
+    val client = dependency(OpenCodeClient)
+    val clock = dependency(Clock)
+    val deadline = clock.now() + wakeTimeout
+    var state = codespaceState(name, token)
+    if (state == "Available") return false
+    AppLog.app.info { "Codespace is $state; starting it" }
+    while (state != "Available") {
+        if (clock.now() >= deadline) return false
+        if (state in stoppedStates) {
+            try {
+                gitHub("POST", "$name/start", token)
+            } catch (error: OpenCodeClientError) {
+                // Another start is already on its way.
+                if (error.statusCode != 409) throw error
+            }
+        }
+        clock.sleep(pollInterval)
+        state = codespaceState(name, token)
+    }
+    var rejections = 0
+    while (clock.now() < deadline) {
+        try {
+            client.health(server)
+            return true
+        } catch (error: OpenCodeClientError) {
+            // GitHub also answers 401 while the port is still private.
+            if (error.statusCode == 401 && ++rejections == maximumRejections) return true
+        }
+        clock.sleep(pollInterval)
+    }
+    AppLog.app.notice { "Codespace started, but its server didn’t answer" }
+    return false
+}
+
+private val stoppedStates = setOf("Shutdown", "Archived")
+
+private suspend fun codespaceState(name: String, token: String): String {
+    val body = gitHub("GET", name, token)
+    return try {
+        Json.parseToJsonElement(body.decodeToString()).jsonObject.getValue("state").jsonPrimitive.content
+    } catch (error: Exception) {
+        throw OpenCodeClientError(OpenCodeClientError.UNREACHABLE_MESSAGE)
+    }
+}
+
+private suspend fun gitHub(method: String, path: String, token: String): ByteArray {
+    val request = try {
+        Request.Builder()
+            .url("https://api.github.com/user/codespaces/$path")
+            .method(method, if (method == "GET") null else ByteArray(0).toRequestBody())
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .header("Authorization", "Bearer $token")
+            .build()
+    } catch (error: IllegalArgumentException) {
+        // A header can't carry the characters of a mistyped token.
+        throw OpenCodeClientError(localized(R.string.server_error_http_status, 401), statusCode = 401)
+    }
+    val response = try {
+        dependency(OpenCodeTransport).request.newCall(request).awaitResponse()
+    } catch (error: IOException) {
+        throw TransportFailure.of(error)?.let(OpenCodeClientError::unreachable) ?: OpenCodeClientError(OpenCodeClientError.UNREACHABLE_MESSAGE)
+    }
+    if (response.code !in 200..299) {
+        AppLog.network.notice { "GitHub $method codespace: HTTP ${response.code}" }
+        throw OpenCodeClientError(localized(R.string.server_error_http_status, response.code), statusCode = response.code)
+    }
+    return response.body
+}

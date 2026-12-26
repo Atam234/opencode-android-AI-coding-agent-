@@ -31,6 +31,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Tự động khởi động</string>
+    <string name="settings_codespace_message">Khởi động Codespace này khi bạn mở ứng dụng và dừng 5 phút sau khi bạn rời đi, trừ khi có phiên đang làm việc. Cần token GitHub có phạm vi “codespace”.</string>
     <string name="settings_models_title">Mô hình</string>
     <string name="settings_models_mode_hide">Ẩn</string>
     <string name="settings_models_mode_only_show">Chỉ hiện</string>

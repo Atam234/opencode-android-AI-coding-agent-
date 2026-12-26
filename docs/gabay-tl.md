@@ -47,6 +47,38 @@ Nasa Codespace ang mga file, chat at API key. Screen lang ang cellphone.
 
 Huwag patakbuhin ang `start.sh` habang may ginagawa ang AI. Nire-restart nito ang server.
 
+### Awtomatikong bukas at sara
+
+Kapag nakaayos ito, bubuksan ng app ang Codespace pagbukas mo ng Augop.47, at ihihinto ito mga
+5 minuto pagkasara mo. Hindi ito hihinto habang may ginagawa ang AI.
+
+1. **Gumawa ng GitHub token:** github.com/settings/tokens/new (**classic**). Lagyan ng check ang
+   **codespace** lang, pumili ng expiration, tapos **Generate token**. Kopyahin ito.
+2. **Sa Terminal ng Codespace**, sa loob ng folder ng proyekto mo, kapag walang ginagawa ang AI:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Atam234/opencode-android-AI-coding-agent-/claude/blissful-maxwell-rhijur/scripts/codespace-auto.sh -o /tmp/auto.sh
+   bash /tmp/auto.sh
+   ```
+
+   Itatanong nito ang password ng server (ilagay ang ginagamit na ng app) at ang token.
+3. **I-rebuild ang Codespace:** Command Palette → **Codespaces: Rebuild Container**.
+4. **Sa app:** **Settings → Start Automatically** → i-paste ang parehong token → **Save**.
+
+Nasa `/workspaces/.augop` ang password, token, chat at log, kaya hindi nabubura sa rebuild. Mabubura
+naman ang mga program na in-install mo sa labas ng `/workspaces`.
+
+| Kapag may problema | Gawin |
+| --- | --- |
+| HTTP 401 sa **Save** | Mali o expired ang token |
+| HTTP 403 o 404 sa **Save** | Walang check ang **codespace**, o ibang GitHub account ang gumawa ng token |
+| Bumukas ang Codespace pero hindi kumonekta ang app | `cat /workspaces/.augop/server.log` |
+| Walang `server.log` | Hindi pa na-rebuild ang Codespace |
+| Gusto itong patayin | **Settings → Start Automatically → Remove** |
+
+Kasinghalaga ng password ang token: kaya nitong magbukas at gumamit ng mga Codespace mo. Huwag itong
+ipakita sa iba o ilagay sa GitHub. Kapag lumabas ito, burahin sa github.com/settings/tokens.
+
 ## 3. Unang setup ng server
 
 Sa Terminal ng Codespace:
@@ -190,6 +222,7 @@ Nasa branch na `claude/blissful-maxwell-rhijur`. Makikita ang bawat linyang bina
 | `ca11443` | Proteksiyon sa mga tawag na wala sa Android 11 | Magka-crash ang app kahit ma-install |
 | `a564ada` | Pangalang Augop.47 | Hiling na bagong pangalan |
 | `5d38bd3` | **Settings → API Key** | Walang lagayan ng key para sa AI models |
+| `feat: start and stop…` | **Settings → Start Automatically** | Kailangang pumunta sa GitHub para buksan ang server |
 
 Ang pinakamahalagang ideya sa `ca11443`: bago gumamit ng bagong feature ng Android, tanungin muna ang
 version ng cellphone.
@@ -215,6 +248,7 @@ Kapag may nakalimutan, sasabihin ito ng `lintDebug` bilang `NewApi` error.
 | Pangalan sa mga mensahe | Mga `strings*.xml` sa bawat `res/values*` (57 folder ng wika) |
 | Icon | `app/src/main/res/drawable/ic_launcher_foreground.xml` at ang `ic_launcher_background` na kulay |
 | API Key page | `feature/settings/src/main/kotlin/ai/opencode/feature/settings/ProviderKeysSettings.kt` |
+| Awtomatikong bukas at sara | `server/src/main/kotlin/ai/opencode/server/CodespacesClient.kt`, `app/src/main/kotlin/ai/opencode/app/CodespaceStop.kt` |
 | Mga tawag sa server para sa key | `requestConnectProviderKey` sa `server/src/main/kotlin/ai/opencode/server/live/LiveCatalog.kt` |
 
 Para mahanap ang kahit anong text: `git grep -n "text na hinahanap"`

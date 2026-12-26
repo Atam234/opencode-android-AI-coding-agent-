@@ -33,6 +33,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Startēt automātiski</string>
+    <string name="settings_codespace_message">Startē šo Codespace, kad atverat lietotni, un aptur to 5 minūtes pēc iziešanas, ja nestrādā neviena sesija. Nepieciešams GitHub token ar “codespace” atļauju.</string>
     <string name="settings_models_title">Modeļi</string>
     <string name="settings_models_mode_hide">Slēpt</string>
     <string name="settings_models_mode_only_show">Rādīt tikai</string>

@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Käivita automaatselt</string>
+    <string name="settings_codespace_message">Käivitab selle Codespace’i rakenduse avamisel ja peatab selle 5 minutit pärast lahkumist, kui ükski seanss ei tööta. Vajab GitHubi tokenit õigusega „codespace“.</string>
     <string name="settings_models_title">Mudelid</string>
     <string name="settings_models_mode_hide">Peida</string>
     <string name="settings_models_mode_only_show">Näita ainult</string>

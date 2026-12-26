@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Αυτόματη εκκίνηση</string>
+    <string name="settings_codespace_message">Ξεκινά αυτό το Codespace όταν ανοίγετε την εφαρμογή και το σταματά 5 λεπτά αφού φύγετε, εκτός αν εργάζεται κάποια συνεδρία. Απαιτείται token GitHub με εμβέλεια «codespace».</string>
     <string name="settings_models_title">Μοντέλα</string>
     <string name="settings_models_mode_hide">Απόκρυψη</string>
     <string name="settings_models_mode_only_show">Εμφάνιση μόνο</string>

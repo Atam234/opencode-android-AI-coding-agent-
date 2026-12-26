@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Otomatik Başlat</string>
+    <string name="settings_codespace_message">Uygulamayı açtığınızda bu Codespace’i başlatır ve çalışan bir oturum yoksa çıktıktan 5 dakika sonra durdurur. “codespace” kapsamlı bir GitHub token’ı gerekir.</string>
     <string name="settings_models_title">Modeller</string>
     <string name="settings_models_mode_hide">Gizle</string>
     <string name="settings_models_mode_only_show">Yalnızca göster</string>

@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Автоматаар эхлүүлэх</string>
+    <string name="settings_codespace_message">Аппыг нээхэд энэ Codespace-ийг эхлүүлж, сесс ажиллаагүй бол гарснаас хойш 5 минутын дараа зогсооно. “codespace” эрхтэй GitHub токен хэрэгтэй.</string>
     <string name="settings_models_title">Загварууд</string>
     <string name="settings_models_mode_hide">Нуух</string>
     <string name="settings_models_mode_only_show">Зөвхөн харуулах</string>

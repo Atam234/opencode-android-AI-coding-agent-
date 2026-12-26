@@ -34,6 +34,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Samodejni zagon</string>
+    <string name="settings_codespace_message">Zažene ta Codespace, ko odprete aplikacijo, in ga ustavi 5 minut po izhodu, razen če kakšna seja dela. Potrebuje žeton GitHub z obsegom »codespace«.</string>
     <string name="settings_models_title">Modeli</string>
     <string name="settings_models_mode_hide">Skrij</string>
     <string name="settings_models_mode_only_show">Prikaži samo</string>

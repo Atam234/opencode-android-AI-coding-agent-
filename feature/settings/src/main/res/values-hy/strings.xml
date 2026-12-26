@@ -32,6 +32,8 @@
     </plurals>
 
     <!-- Models -->
+    <string name="settings_codespace_title">Գործարկել ինքնաշխատ</string>
+    <string name="settings_codespace_message">Գործարկում է այս Codespace-ը հավելվածը բացելիս և կանգնեցնում դուրս գալուց 5 րոպե անց, եթե որևէ աշխատաշրջան չի աշխատում։ Պահանջվում է «codespace» թույլտվությամբ GitHub token։</string>
     <string name="settings_models_title">Մոդելներ</string>
     <string name="settings_models_mode_hide">Թաքցնել</string>
     <string name="settings_models_mode_only_show">Ցույց տալ միայն</string>
