@@ -360,4 +360,8 @@
     <string name="session_local_ai_writing">Writing…</string>
     <string name="session_local_ai_speed">%1$.1f tokens per second</string>
     <string name="session_local_ai_limit">The reply reached its length limit. Send “continue” for more.</string>
+    <string name="session_local_ai_add_file">Add a Model From Files</string>
+    <string name="session_local_ai_file_summary">From your files (%1$s)</string>
+    <string name="session_local_ai_file_missing">Couldn’t find the file. It may have been moved or deleted.</string>
+    <string name="session_local_ai_too_large">This model may be too large for this phone. It could be very slow or close the app.</string>
 </resources>

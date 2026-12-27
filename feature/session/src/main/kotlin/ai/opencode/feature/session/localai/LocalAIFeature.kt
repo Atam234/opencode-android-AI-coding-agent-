@@ -19,11 +19,13 @@ import ai.opencode.feature.system.localai.LocalModel
 import ai.opencode.feature.system.localai.LocalModelsClient
 import ai.opencode.feature.system.localai.LocalModelsClient.Status
 import ai.opencode.feature.system.localai.LocalReplyEvent
+import ai.opencode.feature.system.localai.PickedModel
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
 private object LocalAIKeys {
     val model = SharedKey.appStorage<String?>("local-ai-model", null)
+    val picked = SharedKey.fileStorage<List<PickedModel>>(FileDirectory.Documents, "local-ai-models.json", emptyList())
     val messages = SharedKey.fileStorage<List<LocalMessage>>(FileDirectory.Documents, "local-ai-chat.json", emptyList())
 }
 
@@ -32,10 +34,14 @@ class LocalAIFeature : Reducer<LocalAIFeature.State, LocalAIFeature.Action> {
     data class State(
         val messages: Shared<List<LocalMessage>> = shared(LocalAIKeys.messages),
         val modelID: Shared<String?> = shared(LocalAIKeys.model),
+        val picked: Shared<List<PickedModel>> = shared(LocalAIKeys.picked),
         val recommended: LocalModel = LocalModel.Small,
         val isAvailable: Boolean = true,
         /** Null until they're first read. */
         val statuses: Map<LocalModel, Status>? = null,
+        /** Models that need more memory than the phone can spare. */
+        val tooLarge: Set<LocalModel> = emptySet(),
+        val isAddingFile: Boolean = false,
         val showsModels: Boolean = false,
         val modelToRemove: LocalModel? = null,
         val draft: String = "",
@@ -45,10 +51,10 @@ class LocalAIFeature : Reducer<LocalAIFeature.State, LocalAIFeature.Action> {
         val reachedLimit: Boolean = false,
         val error: String? = null,
     ) {
-        val installed: List<LocalModel> get() = LocalModel.entries.filter { statuses?.get(it) == Status.Installed }
+        val installed: List<LocalModel> get() = statuses.orEmpty().filterValues { it == Status.Installed }.keys.toList()
 
         /** The picked model while it's installed, else any that is. */
-        val model: LocalModel? get() = LocalModel.find(modelID.value).takeIf { it in installed } ?: installed.firstOrNull()
+        val model: LocalModel? get() = installed.firstOrNull { it.id == modelID.value } ?: installed.firstOrNull()
 
         val isPickingModel: Boolean get() = showsModels || (statuses != null && model == null)
 
@@ -71,6 +77,9 @@ class LocalAIFeature : Reducer<LocalAIFeature.State, LocalAIFeature.Action> {
         data object ModelsClosed : Action
         data class ModelTapped(val model: LocalModel) : Action
         data class DownloadTapped(val model: LocalModel) : Action
+        /** A file from the system's picker. */
+        data class FilePicked(val uri: String) : Action
+        data class FileAdded(val file: PickedModel) : Action
         data class RemoveTapped(val model: LocalModel) : Action
         data object RemoveCancelled : Action
         data object RemoveConfirmed : Action
@@ -94,8 +103,8 @@ class LocalAIFeature : Reducer<LocalAIFeature.State, LocalAIFeature.Action> {
     private val haptics by Dependency(HapticsClient)
 
     override fun reduce(state: State, action: Action): Reduced<State, Action> = when (action) {
-        Action.Task -> Reduced(state.copy(recommended = ai.recommended(), isAvailable = ai.isAvailable()), watchModels())
-        is Action.StatusesLoaded -> Reduced(state.copy(statuses = action.statuses))
+        Action.Task -> Reduced(state.copy(recommended = ai.recommended(), isAvailable = ai.isAvailable()), watchModels(state))
+        is Action.StatusesLoaded -> Reduced(state.copy(statuses = action.statuses, tooLarge = action.statuses.keys.filter(ai.isTooLarge).toSet()))
         Action.ModelsTapped -> Reduced(state.copy(showsModels = true, error = null))
         Action.ModelsClosed -> Reduced(state.copy(showsModels = false))
         is Action.ModelTapped -> {
@@ -107,23 +116,36 @@ class LocalAIFeature : Reducer<LocalAIFeature.State, LocalAIFeature.Action> {
             haptics.play(Haptic.tap)
             changeModels(state) { models.download(action.model) }
         }
+        is Action.FilePicked -> {
+            haptics.play(Haptic.tap)
+            Reduced(
+                state.copy(isAddingFile = true, error = null),
+                Effect.run<Action> { send ->
+                    send(
+                        try {
+                            Action.FileAdded(models.pick(action.uri))
+                        } catch (error: IOException) {
+                            Action.ModelsFailed(error.message)
+                        },
+                    )
+                },
+            )
+        }
+        is Action.FileAdded -> {
+            haptics.play(Haptic.success)
+            state.picked.update { files -> files.filterNot { it.uri == action.file.uri } + action.file }
+            state.modelID.set(action.file.model.id)
+            val next = state.copy(isAddingFile = false)
+            Reduced(next, watchModels(next))
+        }
         is Action.RemoveTapped ->
-            // Cancelling a download loses nothing worth asking about.
-            if (state.statuses?.get(action.model) == Status.Installed) Reduced(state.copy(modelToRemove = action.model))
-            else changeModels(state) { models.remove(action.model) }
+            // Only deleting a downloaded model loses something worth asking about.
+            if (state.statuses?.get(action.model) == Status.Installed && !action.model.isPicked) Reduced(state.copy(modelToRemove = action.model))
+            else remove(state, action.model)
         Action.RemoveCancelled -> Reduced(state.copy(modelToRemove = null))
         Action.RemoveConfirmed -> {
             val model = state.modelToRemove
-            if (model == null) {
-                Reduced(state)
-            } else {
-                val stopped = finishReply(state).copy(modelToRemove = null)
-                val changed = changeModels(stopped) {
-                    ai.unload()
-                    models.remove(model)
-                }
-                Reduced(changed.state, Effect.merge(Effect.cancel(ReplyID), changed.effect))
-            }
+            if (model == null) Reduced(state) else remove(state.copy(modelToRemove = null), model)
         }
         is Action.DraftChanged -> Reduced(state.copy(draft = action.text))
         Action.SendTapped ->
@@ -151,7 +173,7 @@ class LocalAIFeature : Reducer<LocalAIFeature.State, LocalAIFeature.Action> {
         }
         is Action.ModelsFailed -> {
             haptics.play(Haptic.error)
-            Reduced(state.copy(error = action.message))
+            Reduced(state.copy(isAddingFile = false, error = action.message))
         }
     }
 
@@ -189,6 +211,16 @@ class LocalAIFeature : Reducer<LocalAIFeature.State, LocalAIFeature.Action> {
         )
     }
 
+    private fun remove(state: State, model: LocalModel): Reduced<State, Action> {
+        val isInUse = model == state.model
+        state.picked.update { files -> files.filterNot { it.model.id == model.id } }
+        val changed = changeModels(if (isInUse) finishReply(state) else state) {
+            if (isInUse) ai.unload()
+            models.remove(model)
+        }
+        return if (isInUse) Reduced(changed.state, Effect.merge(Effect.cancel(ReplyID), changed.effect)) else changed
+    }
+
     private fun changeModels(state: State, change: suspend () -> Unit): Reduced<State, Action> = Reduced(
         state.copy(error = null),
         Effect.concatenate(
@@ -199,14 +231,14 @@ class LocalAIFeature : Reducer<LocalAIFeature.State, LocalAIFeature.Action> {
                     send(Action.ModelsFailed(error.message))
                 }
             },
-            watchModels(),
+            watchModels(state),
         ),
     )
 
     /** Reads the files' state, again every second while one downloads. */
-    private fun watchModels(): Effect<Action> = Effect.run<Action> { send ->
+    private fun watchModels(state: State): Effect<Action> = Effect.run<Action> { send ->
         while (true) {
-            val statuses = models.statuses()
+            val statuses = models.statuses(state.picked.value)
             send(Action.StatusesLoaded(statuses))
             if (statuses.values.none { it is Status.Downloading }) break
             clock.sleep(1.seconds)

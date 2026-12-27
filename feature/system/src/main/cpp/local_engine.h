@@ -3,6 +3,7 @@
 #include "llama.h"
 
 #include <atomic>
+#include <cstdio>
 #include <functional>
 #include <memory>
 #include <string>
@@ -22,8 +23,13 @@ public:
         int outcome = 0;
     };
 
-    /** Null when the file isn't a usable model or memory runs out. */
-    static std::unique_ptr<LocalEngine> load(const std::string & path, int context, int fast_cores, int all_cores);
+    struct Message {
+        std::string role;
+        std::string text;
+    };
+
+    /** Null when the file isn't a chat model llama.cpp knows, or memory runs out. The caller closes file. */
+    static std::unique_ptr<LocalEngine> load(FILE * file, int context, int fast_cores, int all_cores);
     ~LocalEngine();
 
     LocalEngine(const LocalEngine &) = delete;
@@ -32,7 +38,7 @@ public:
     int count_tokens(const std::string & text) const;
 
     /** Whole UTF-8 characters go to on_text; on_prompt gets the tokens read so far and how many there are. */
-    Stats generate(const std::string & prompt, int max_tokens,
+    Stats generate(const std::vector<Message> & messages, int max_tokens,
                    const std::function<void(int, int)> & on_prompt,
                    const std::function<void(const std::string &)> & on_text);
 
@@ -42,6 +48,8 @@ public:
 private:
     LocalEngine() = default;
 
+    /** The conversation in the format the model was trained on. */
+    std::string format(const std::vector<Message> & messages) const;
     std::vector<llama_token> tokenize(const std::string & text) const;
     int decode(const llama_token * tokens, int count);
     void use_threads(int count);

@@ -35,6 +35,7 @@ import ai.opencode.feature.system.localai.LocalModel
 import ai.opencode.feature.system.localai.LocalModelsClient
 import ai.opencode.feature.system.localai.LocalModelsClient.Status
 import ai.opencode.feature.system.localai.LocalReplyEvent
+import ai.opencode.feature.system.localai.PickedModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
@@ -42,6 +43,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Test
+import java.io.IOException
 import java.time.Instant
 
 class ModelPickerTests {
@@ -404,7 +406,8 @@ class ModelPickerTests {
             this[UuidClient] = UuidClient.incrementing()
             this[HapticsClient] = HapticsRecorder().client
             this[LocalModelsClient] = LocalModelsClient.testValue.copy(
-                statuses = { statuses },
+                statuses = { picked -> statuses + picked.map { it.model }.associateWith { Status.Installed } },
+                pick = { uri -> if (uri == "content://notes") throw IOException("Not a model") else PickedModel(uri, "mine.gguf", 9) },
                 download = { statuses = mapOf(it to Status.Downloading(0.5f)) },
             )
             this[LocalAIClient] = LocalAIClient.testValue.copy(
@@ -451,6 +454,18 @@ class ModelPickerTests {
         store.send(LocalAIFeature.Action.StopTapped) { it.copy(reply = null) }
         assertEquals(listOf("Hello", "Hi", "More", "Hi"), store.state.messages.value.map { it.text })
         assertEquals(listOf(listOf("Hello"), listOf("Hello", "Hi", "More")), asked)
+
+        store.send(LocalAIFeature.Action.FilePicked("content://notes")) { it.copy(isAddingFile = true) }
+        store.receive(LocalAIFeature.Action.ModelsFailed("Not a model")) { it.copy(isAddingFile = false, error = "Not a model") }
+        val file = PickedModel("content://mine", "mine.gguf", 9)
+        store.send(LocalAIFeature.Action.FilePicked(file.uri)) { it.copy(isAddingFile = true, error = null) }
+        store.receive(LocalAIFeature.Action.FileAdded(file)) { it.copy(isAddingFile = false) }
+        val withFile = installed + (file.model to Status.Installed)
+        store.receive(LocalAIFeature.Action.StatusesLoaded(withFile)) { it.copy(statuses = withFile) }
+        assertEquals("mine", store.state.model?.displayName)
+        store.send(LocalAIFeature.Action.RemoveTapped(file.model))
+        store.receive(LocalAIFeature.Action.StatusesLoaded(installed)) { it.copy(statuses = installed) }
+        assertEquals(LocalModel.Small, store.state.model)
         store.finish()
     }
 }

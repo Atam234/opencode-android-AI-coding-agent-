@@ -1,6 +1,7 @@
 #include "local_engine.h"
 
 #include <jni.h>
+#include <unistd.h>
 
 #include <exception>
 
@@ -20,12 +21,22 @@ std::string bytes_of(JNIEnv * env, jbyteArray array) {
 extern "C" {
 
 JNIEXPORT jlong JNICALL
-Java_ai_opencode_feature_system_localai_NativeEngine_load(JNIEnv * env, jclass, jbyteArray path, jint context, jint fast_cores, jint all_cores) {
-    try {
-        return reinterpret_cast<jlong>(LocalEngine::load(bytes_of(env, path), context, fast_cores, all_cores).release());
-    } catch (const std::exception &) {
+Java_ai_opencode_feature_system_localai_NativeEngine_load(JNIEnv *, jclass, jint descriptor, jint context, jint fast_cores, jint all_cores) {
+    // The caller keeps its descriptor; the model's memory map outlives both.
+    const int copy = dup(descriptor);
+    FILE * file = copy < 0 ? nullptr : fdopen(copy, "rb");
+    if (file == nullptr) {
+        if (copy >= 0) close(copy);
         return 0;
     }
+    rewind(file);
+    jlong handle = 0;
+    try {
+        handle = reinterpret_cast<jlong>(LocalEngine::load(file, context, fast_cores, all_cores).release());
+    } catch (const std::exception &) {
+    }
+    fclose(file);
+    return handle;
 }
 
 JNIEXPORT void JNICALL
@@ -43,17 +54,25 @@ Java_ai_opencode_feature_system_localai_NativeEngine_countTokens(JNIEnv * env, j
     return engine_of(handle)->count_tokens(bytes_of(env, text));
 }
 
-/** [outcome, prompt tokens, reused tokens, reply tokens, prompt ms, reply ms, threads] */
+/** texts[0] is the system message; from_user tells the others apart. Returns [outcome, prompt tokens, reused tokens, reply tokens, prompt ms, reply ms, threads] */
 JNIEXPORT jintArray JNICALL
-Java_ai_opencode_feature_system_localai_NativeEngine_generate(JNIEnv * env, jclass, jlong handle, jbyteArray prompt, jint max_tokens, jobject listener) {
+Java_ai_opencode_feature_system_localai_NativeEngine_generate(JNIEnv * env, jclass, jlong handle, jobjectArray texts, jbooleanArray from_user, jint max_tokens, jobject listener) {
     LocalEngine * engine = engine_of(handle);
     const jclass type = env->GetObjectClass(listener);
     const jmethodID on_prompt = env->GetMethodID(type, "onPrompt", "(II)V");
     const jmethodID on_text = env->GetMethodID(type, "onText", "([B)V");
+    std::vector<LocalEngine::Message> messages;
+    std::vector<jboolean> is_user(env->GetArrayLength(from_user));
+    env->GetBooleanArrayRegion(from_user, 0, static_cast<jsize>(is_user.size()), is_user.data());
+    for (jsize i = 0; i < env->GetArrayLength(texts); i++) {
+        const auto text = static_cast<jbyteArray>(env->GetObjectArrayElement(texts, i));
+        messages.push_back({i == 0 ? "system" : is_user[i] ? "user" : "assistant", bytes_of(env, text)});
+        env->DeleteLocalRef(text);
+    }
     LocalEngine::Stats stats;
     try {
         stats = engine->generate(
-            bytes_of(env, prompt), max_tokens,
+            messages, max_tokens,
             [&](int read, int total) {
                 env->CallVoidMethod(listener, on_prompt, read, total);
                 if (env->ExceptionCheck()) engine->stop();

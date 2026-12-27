@@ -28,6 +28,8 @@ data class LocalAIClient(
     val isAvailable: () -> Boolean,
     /** The model that suits this phone's memory. */
     val recommended: () -> LocalModel,
+    /** Whether [LocalModel] needs more memory than this phone can spare. */
+    val isTooLarge: (LocalModel) -> Boolean,
     /** Loads [LocalModel] if needed and answers the last message. Cancelling stops the reply. Fails with [IOException]. */
     val reply: (LocalModel, List<LocalMessage>) -> Flow<LocalReplyEvent>,
     /** Gives the model's memory back. */
@@ -39,6 +41,7 @@ data class LocalAIClient(
             LocalAIClient(
                 isAvailable = { NativeEngine.isAvailable },
                 recommended = runner::recommended,
+                isTooLarge = runner::isTooLarge,
                 reply = runner::reply,
                 unload = runner::unload,
             )
@@ -46,6 +49,7 @@ data class LocalAIClient(
         override val testValue = LocalAIClient(
             isAvailable = { false },
             recommended = { LocalModel.Small },
+            isTooLarge = { false },
             reply = { _, _ -> emptyFlow() },
             unload = {},
         )
@@ -64,6 +68,8 @@ private const val CONTEXT_TOKENS = 4096
 private const val REPLY_TOKENS = 1024
 /** Room for the system message and the reply's opening. */
 private const val PROMPT_TOKENS = CONTEXT_TOKENS - REPLY_TOKENS - 96
+/** At most what a chat format adds around a message. */
+private const val TURN_TOKENS = 12
 private const val MEDIUM_MODEL_MEMORY = 5_000_000_000L
 /** Below the UI's own threads, but not Android's background group, which only gets the slow cores. */
 private const val ENGINE_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 4
@@ -84,10 +90,14 @@ private class LocalEngineRunner(private val context: Context) {
     private var handle = 0L
     private var loaded: LocalModel? = null
 
-    fun recommended(): LocalModel {
+    fun recommended(): LocalModel = if (totalMemory() >= MEDIUM_MODEL_MEMORY) LocalModel.Medium else LocalModel.Small
+
+    fun isTooLarge(model: LocalModel): Boolean = model.byteCount > totalMemory() * 2 / 5
+
+    private fun totalMemory(): Long {
         val memory = ActivityManager.MemoryInfo()
         context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
-        return if (memory.totalMem >= MEDIUM_MODEL_MEMORY) LocalModel.Medium else LocalModel.Small
+        return memory.totalMem
     }
 
     fun reply(model: LocalModel, messages: List<LocalMessage>): Flow<LocalReplyEvent> = callbackFlow {
@@ -96,7 +106,7 @@ private class LocalEngineRunner(private val context: Context) {
                 trySend(LocalReplyEvent.Loading)
                 load(model)
             }
-            val costs = messages.map { NativeEngine.countTokens(handle, LocalPrompt.turn(it).toByteArray()) }
+            val costs = messages.map { NativeEngine.countTokens(handle, it.text.toByteArray()) + TURN_TOKENS }
             val start = LocalPrompt.windowStart(messages, costs, PROMPT_TOKENS)
                 ?: throw IOException(localized(R.string.system_local_ai_message_too_long))
             val listener = object : NativeEngine.Listener {
@@ -106,8 +116,10 @@ private class LocalEngineRunner(private val context: Context) {
                     if (trySend(event).isFailure) throw CancellationException()
                 }
             }
-            val prompt = LocalPrompt.text(messages.drop(start)).toByteArray()
-            val result = NativeEngine.generate(handle, prompt, REPLY_TOKENS, listener)
+            val sent = messages.drop(start)
+            val texts = (listOf(LocalPrompt.SYSTEM) + sent.map { it.text }).map { it.toByteArray() }.toTypedArray()
+            val isFromUser = booleanArrayOf(false) + sent.map { it.isFromUser }
+            val result = NativeEngine.generate(handle, texts, isFromUser, REPLY_TOKENS, listener)
             val (outcome, promptTokens, reused, replyTokens) = result
             val promptMillis = result[4]
             val replyMillis = result[5]
@@ -127,12 +139,15 @@ private class LocalEngineRunner(private val context: Context) {
 
     private fun load(model: LocalModel) {
         free()
-        val file = localModelFile(context, model)?.takeIf { it.exists() }
         val cores = Runtime.getRuntime().availableProcessors()
-        val loadedHandle = if (file == null || !NativeEngine.isAvailable) 0L
-        else NativeEngine.load(file.path.toByteArray(), CONTEXT_TOKENS, fastCores(cores), cores)
-        AppLog.app.info { "local model load: ${model.id}, ${if (loadedHandle != 0L) "ready" else "failed"}, $cores cores" }
-        if (loadedHandle == 0L) throw IOException(localized(R.string.system_local_ai_load_failed))
+        val loadedHandle = try {
+            if (!NativeEngine.isAvailable) 0L
+            else openLocalModel(context, model).use { NativeEngine.load(it.fd, CONTEXT_TOKENS, fastCores(cores), cores) }
+        } catch (_: IOException) {
+            0L
+        }
+        AppLog.app.info { "local model load: ${if (model.isPicked) "picked file" else model.id}, ${if (loadedHandle != 0L) "ready" else "failed"}, $cores cores" }
+        if (loadedHandle == 0L) throw IOException(localized(if (model.isPicked) R.string.system_local_ai_picked_load_failed else R.string.system_local_ai_load_failed))
         synchronized(lock) { handle = loadedHandle }
         loaded = model
     }

@@ -201,4 +201,7 @@
     <string name="system_local_ai_load_failed">Couldn’t load the model. Close other apps and try again.</string>
     <string name="system_local_ai_reply_failed">Couldn’t finish the reply.</string>
     <string name="system_local_ai_message_too_long">This message is too long for an offline model. Send a shorter one.</string>
+    <string name="system_local_ai_picked_load_failed">Couldn’t load this model. The file may be damaged, incomplete or not a chat model, or the phone may be low on memory.</string>
+    <string name="system_local_model_not_gguf">This isn’t a GGUF model. Choose a file that ends in .gguf.</string>
+    <string name="system_local_model_not_on_phone">Couldn’t open this file. Choose one that’s saved on the phone, not in a cloud drive.</string>
 </resources>

@@ -29,7 +29,7 @@ size_t complete_utf8(const std::string & text) {
 
 }  // namespace
 
-std::unique_ptr<LocalEngine> LocalEngine::load(const std::string & path, int context, int fast_cores, int all_cores) {
+std::unique_ptr<LocalEngine> LocalEngine::load(FILE * file, int context, int fast_cores, int all_cores) {
     static const bool initialized = [] {
         llama_log_set([](ggml_log_level, const char *, void *) {}, nullptr);
         llama_backend_init();
@@ -41,12 +41,15 @@ std::unique_ptr<LocalEngine> LocalEngine::load(const std::string & path, int con
 
     llama_model_params model_params = llama_model_default_params();
     model_params.n_gpu_layers = 0;
-    engine->model = llama_model_load_from_file(path.c_str(), model_params);
+    engine->model = llama_model_load_from_file_ptr(file, model_params);
     if (engine->model == nullptr) return nullptr;
     engine->vocab = llama_model_get_vocab(engine->model);
+    // Embedding, speech and translation models load too, but can't chat.
+    if (!llama_model_has_decoder(engine->model) || llama_model_has_encoder(engine->model)) return nullptr;
+    if (llama_vocab_type(engine->vocab) == LLAMA_VOCAB_TYPE_NONE) return nullptr;
 
     llama_context_params params = llama_context_default_params();
-    params.n_ctx = context;
+    params.n_ctx = std::min(context, llama_model_n_ctx_train(engine->model));
     params.n_batch = kReadChunk;
     params.n_ubatch = kReadChunk;
     params.n_threads = fast_cores;
@@ -55,7 +58,7 @@ std::unique_ptr<LocalEngine> LocalEngine::load(const std::string & path, int con
     params.abort_callback = [](void * data) { return static_cast<LocalEngine *>(data)->stopped.load(); };
     params.abort_callback_data = engine.get();
     engine->ctx = llama_init_from_model(engine->model, params);
-    if (engine->ctx == nullptr) return nullptr;
+    if (engine->ctx == nullptr || llama_get_memory(engine->ctx) == nullptr) return nullptr;
     engine->batch = llama_batch_ext_init(engine->ctx);
 
     ggml_threadpool_params pool_params = ggml_threadpool_params_default(std::max(fast_cores, all_cores));
@@ -82,6 +85,28 @@ LocalEngine::~LocalEngine() {
     if (ctx != nullptr) llama_free(ctx);
     if (pool != nullptr) ggml_threadpool_free(pool);
     if (model != nullptr) llama_model_free(model);
+}
+
+std::string LocalEngine::format(const std::vector<Message> & messages) const {
+    std::vector<llama_chat_message> chat;
+    for (const auto & message : messages) chat.push_back({message.role.c_str(), message.text.c_str()});
+    const auto apply = [&](const char * name) {
+        const int size = llama_chat_apply_template(name, chat.data(), chat.size(), true, nullptr, 0);
+        std::string text(std::max(size, 0), '\0');
+        if (size > 0) llama_chat_apply_template(name, chat.data(), chat.size(), true, text.data(), size);
+        return text;
+    };
+    const char * own = llama_model_chat_template(model, nullptr);
+    std::string text = own != nullptr ? apply(own) : "";
+    if (text.empty()) {
+        llama_token token;
+        const std::string opening = "<|im_start|>";
+        const bool knows_chatml = llama_tokenize(vocab, opening.data(), static_cast<int>(opening.size()), &token, 1, false, true) == 1;
+        text = apply(knows_chatml ? "chatml" : "deepseek");
+    }
+    // Qwen3's switch for answering without thinking first, which takes minutes on a phone.
+    if (own != nullptr && std::string(own).find("enable_thinking") != std::string::npos) text += "<think>\n\n</think>\n\n";
+    return text;
 }
 
 std::vector<llama_token> LocalEngine::tokenize(const std::string & text) const {
@@ -134,12 +159,12 @@ void LocalEngine::tune(double seconds) {
     }
 }
 
-LocalEngine::Stats LocalEngine::generate(const std::string & prompt, int max_tokens,
+LocalEngine::Stats LocalEngine::generate(const std::vector<Message> & messages, int max_tokens,
                                          const std::function<void(int, int)> & on_prompt,
                                          const std::function<void(const std::string &)> & on_text) {
     Stats stats;
     stopped = false;
-    const auto tokens = tokenize(prompt);
+    const auto tokens = tokenize(format(messages));
     const int total = static_cast<int>(tokens.size());
     const int context = static_cast<int>(llama_n_ctx(ctx));
     stats.prompt_tokens = total;

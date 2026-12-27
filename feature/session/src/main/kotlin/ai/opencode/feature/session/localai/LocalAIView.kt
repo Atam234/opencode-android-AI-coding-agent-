@@ -30,6 +30,8 @@ import ai.opencode.feature.transcript.StandaloneMarkdown
 import ai.opencode.feature.media.TranscriptMetrics
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +65,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -86,13 +89,24 @@ internal fun LocalAIContent(
 ) {
     val back = { if (state.showsModels && state.model != null) send(Action.ModelsClosed) else onClose() }
     BackHandler(onBack = back)
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { send(Action.FilePicked(it.toString())) }
+    }
     val model = state.model
     Column(Modifier.fillMaxSize().background(OpenCodeTheme.colors.canvas)) {
         OpenCodeTopBar(
             title = {
                 Column {
                     Text(stringResource(R.string.session_local_ai_title), style = OpenCodeTextStyles.headline)
-                    if (model != null) Text(model.displayName, style = OpenCodeTextStyles.footnote, color = OpenCodeTheme.colors.secondaryText)
+                    if (model != null) {
+                        Text(
+                            model.displayName,
+                            style = OpenCodeTextStyles.footnote,
+                            color = OpenCodeTheme.colors.secondaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.MiddleEllipsis,
+                        )
+                    }
                 }
             },
             navigation = { OpenCodeTopBarBackButton(back) },
@@ -121,7 +135,7 @@ internal fun LocalAIContent(
                     stringResource(R.string.session_local_ai_unavailable),
                     Modifier.fillMaxSize(),
                 )
-                state.isPickingModel -> LocalModelList(state, pickedID, send)
+                state.isPickingModel -> LocalModelList(state, pickedID, onPickFile = { filePicker.launch(arrayOf("*/*")) }, send)
                 model != null -> LocalConversation(state, messages, send)
             }
         }
@@ -141,8 +155,8 @@ internal fun LocalAIContent(
 }
 
 @Composable
-private fun LocalModelList(state: LocalAIFeature.State, pickedID: String?, send: (Action) -> Unit) {
-    val current = LocalModel.find(pickedID).takeIf { it in state.installed } ?: state.model
+private fun LocalModelList(state: LocalAIFeature.State, pickedID: String?, onPickFile: () -> Unit, send: (Action) -> Unit) {
+    val current = state.installed.firstOrNull { it.id == pickedID } ?: state.model
     Column(
         Modifier.widthIn(max = TranscriptMetrics.readableColumnWidth).fillMaxWidth()
             .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
@@ -155,12 +169,19 @@ private fun LocalModelList(state: LocalAIFeature.State, pickedID: String?, send:
             modifier = Modifier.padding(bottom = 4.dp),
         )
         state.error?.let { OpenCodeErrorText(it) }
-        for (model in LocalModel.entries) {
+        OpenCodeSecondaryButton(
+            stringResource(R.string.session_local_ai_add_file),
+            onClick = onPickFile,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.isAddingFile,
+        )
+        for ((model, status) in state.statuses.orEmpty().toList().sortedByDescending { it.first.isPicked }) {
             LocalModelCard(
                 model = model,
-                status = state.statuses?.get(model) ?: Status.Absent,
+                status = status,
                 isCurrent = model == current,
                 isRecommended = model == state.recommended,
+                isTooLarge = model in state.tooLarge,
                 send = send,
             )
         }
@@ -168,7 +189,14 @@ private fun LocalModelList(state: LocalAIFeature.State, pickedID: String?, send:
 }
 
 @Composable
-private fun LocalModelCard(model: LocalModel, status: Status, isCurrent: Boolean, isRecommended: Boolean, send: (Action) -> Unit) {
+private fun LocalModelCard(
+    model: LocalModel,
+    status: Status,
+    isCurrent: Boolean,
+    isRecommended: Boolean,
+    isTooLarge: Boolean,
+    send: (Action) -> Unit,
+) {
     val context = LocalContext.current
     val colors = OpenCodeTheme.colors
     Column(
@@ -176,7 +204,15 @@ private fun LocalModelCard(model: LocalModel, status: Status, isCurrent: Boolean
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(model.displayName, style = OpenCodeTextStyles.headline, color = colors.text)
-        Text(stringResource(model.summary), style = OpenCodeTextStyles.subheadline, color = colors.secondaryText)
+        val summary = when (val source = model.source) {
+            is LocalModel.Source.Download -> stringResource(source.summary)
+            is LocalModel.Source.PickedFile ->
+                stringResource(R.string.session_local_ai_file_summary, Formatter.formatShortFileSize(context, model.byteCount))
+        }
+        Text(summary, style = OpenCodeTextStyles.subheadline, color = colors.secondaryText)
+        if (isTooLarge) {
+            Text(stringResource(R.string.session_local_ai_too_large), style = OpenCodeTextStyles.footnote, color = colors.warning)
+        }
         if (isRecommended) {
             Text(
                 stringResource(R.string.session_local_ai_recommended),
@@ -206,13 +242,21 @@ private fun LocalModelCard(model: LocalModel, status: Status, isCurrent: Boolean
                     TextButton(onClick = { send(Action.RemoveTapped(model)) }) { Text(stringResource(CoreR.string.common_cancel)) }
                 }
             }
+            Status.Missing -> {
+                OpenCodeErrorText(stringResource(R.string.session_local_ai_file_missing))
+                OpenCodeSecondaryButton(
+                    stringResource(CoreR.string.common_remove),
+                    onClick = { send(Action.RemoveTapped(model)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Status.Installed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OpenCodePrimaryButton(
                     stringResource(if (isCurrent) R.string.session_local_ai_chat else R.string.session_local_ai_use),
                     onClick = { send(Action.ModelTapped(model)) },
                     modifier = Modifier.weight(1f),
                 )
-                OpenCodeSecondaryButton(stringResource(CoreR.string.common_delete), onClick = { send(Action.RemoveTapped(model)) })
+                OpenCodeSecondaryButton(stringResource(if (model.isPicked) CoreR.string.common_remove else CoreR.string.common_delete), onClick = { send(Action.RemoveTapped(model)) })
             }
         }
     }

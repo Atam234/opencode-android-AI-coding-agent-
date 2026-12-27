@@ -21,10 +21,10 @@ internal object NativeEngine {
         }
     }
 
-    @JvmStatic external fun load(path: ByteArray, context: Int, fastCores: Int, allCores: Int): Long
+    @JvmStatic external fun load(descriptor: Int, context: Int, fastCores: Int, allCores: Int): Long
     @JvmStatic external fun free(handle: Long)
     @JvmStatic external fun stop(handle: Long)
     @JvmStatic external fun countTokens(handle: Long, text: ByteArray): Int
-    /** [outcome, prompt tokens, reused tokens, reply tokens, prompt ms, reply ms, threads] */
-    @JvmStatic external fun generate(handle: Long, prompt: ByteArray, maxTokens: Int, listener: Listener): IntArray
+    /** [texts] starts with the system message. Returns [outcome, prompt tokens, reused tokens, reply tokens, prompt ms, reply ms, threads] */
+    @JvmStatic external fun generate(handle: Long, texts: Array<ByteArray>, isFromUser: BooleanArray, maxTokens: Int, listener: Listener): IntArray
 }

@@ -121,6 +121,13 @@ Gumagana ito kahit walang internet at walang server.
 | Qwen2.5 Coder 0.5B | mga 430 MB | Pinakamabilis. Maiikling code |
 | Qwen2.5 Coder 1.5B | mga 1.1 GB | Mas magaling, pero mga tatlong beses na mas mabagal |
 
+**Kung may na-download ka nang model:** pindutin ang **Add a Model From Files** at piliin ang `.gguf` sa file manager.
+Hindi ito kinokopya, kaya huwag ilipat o burahin ang file. **Remove** ay nag-aalis lang sa listahan.
+
+- Dapat **GGUF** at pang-chat (may `Instruct` o `Chat` sa pangalan).
+- Para sa 4 GB na RAM: hanggang mga **1 GB** na file. Piliin ang `Q4_0` o `Q4_K_M`.
+- Hindi gagana ang `.safetensors`, `.bin`, MNN o MLC.
+
 **Para bumilis:** maikli at tiyak na tanong, **New Chat** kapag bagong paksa, isara ang ibang app, at huwag hayaang
 uminit ang cellphone. Mas tama ang sagot kapag English ang tanong.
 
@@ -131,6 +138,8 @@ uminit ang cellphone. Mas tama ang sagot kapag English ang tanong.
 | `Not enough storage` | Magbura ng files hanggang may sapat na bakante |
 | `Couldn’t download the model` | Tingnan ang internet, tapos pindutin ulit ang **Download** |
 | `Couldn’t load the model` | Isara ang ibang app, o gamitin ang 0.5B |
+| `This isn’t a GGUF model` | Mali ang uri ng file. Mag-download ng `.gguf` |
+| `Couldn’t find the file` | Nailipat o nabura ang file. **Remove**, tapos idagdag ulit |
 | `This message is too long` | Hatiin ang tanong o code |
 
 ## 3. Unang setup ng server
