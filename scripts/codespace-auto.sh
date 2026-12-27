@@ -108,25 +108,39 @@ done
 opencode --version > /dev/null 2>&1 || echo "HINDI NA-INSTALL ang OpenCode"
 command -v gh > /dev/null || install_gh
 
+# The status code the app would get, through the public address.
+outside() {
+  printf 'user = "opencode:%s"\n' "$(cat "$DIR/password")" |
+    curl -s -m 15 -o /dev/null -w '%{http_code}' -K - "https://$CODESPACE_NAME-$PORT.app.github.dev/api/info"
+}
+
 make_public() {
-  local public="" visibility
+  local public="" visibility status checks=0
   export GH_TOKEN
-  GH_TOKEN="$(cat "$DIR/github-token")"
-  # Checked for five minutes: a port can go back to private while the Codespace is still starting.
-  for _ in $(seq 1 60); do
+  # A port can go back to private at any time while the Codespace runs.
+  while true; do
+    GH_TOKEN="$(cat "$DIR/github-token")"
     visibility="$(gh codespace ports -c "$CODESPACE_NAME" --json sourcePort,visibility -q ".[] | select(.sourcePort == $PORT) | .visibility")"
-    if [ "$visibility" = public ]; then
-      [ -n "$public" ] || echo "PUBLIC NA"
+    status=200
+    # Asking from outside stops after ten minutes, so it can't keep an idle Codespace awake.
+    [ "$visibility" = public ] && [ "$checks" -lt 40 ] && status="$(outside)"
+    checks=$((checks + 1))
+    if [ "$visibility" = public ] && [ "$status" = 200 ]; then
+      [ -n "$public" ] || echo "$(date +%T) PUBLIC NA"
       public=yes
     else
+      echo "$(date +%T) port: ${visibility:-wala} $status"
       public=""
       # Only a connected editor forwards ports by itself, and `visibility` fails for a port that isn't forwarded.
       [ -n "$visibility" ] || timeout 15 gh codespace ports forward "$PORT:1$PORT" -c "$CODESPACE_NAME"
+      # gh does nothing for a port it already lists as public, even while GitHub still asks for a sign-in.
+      case "$visibility $status" in
+        "public 302" | "public 401" | "public 404") gh codespace ports visibility "$PORT:private" -c "$CODESPACE_NAME" ;;
+      esac
       gh codespace ports visibility "$PORT:public" -c "$CODESPACE_NAME"
     fi
-    sleep 5
+    sleep "${AUGOP_POLL:-15}"
   done
-  [ -n "$public" ] || echo "HINDI NAGING PUBLIC ang port"
 }
 make_public 9>&- &
 
