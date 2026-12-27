@@ -59,7 +59,7 @@ cat > "$DIR/start.sh" <<'START'
 # Runs OpenCode, restarts it if it ends, and makes its port public.
 DIR="$(cd "$(dirname "$0")" && pwd)"
 PORT=4096
-export PATH="$DIR/npm/bin:$PATH"
+export PATH="$DIR/bin:$DIR/npm/bin:$PATH"
 
 exec 9>"$DIR/lock"
 flock -w 10 9 || { echo "Tumatakbo na."; exit 0; }
@@ -78,7 +78,35 @@ keep() {
 keep .local/share/opencode
 keep .config/opencode
 
-[ -x "$DIR/npm/bin/opencode" ] || npm install -g --prefix "$DIR/npm" @opencode/cli 9>&-
+# Straight from the registry: npm and gh are missing from GitHub's recovery container.
+install_opencode() {
+  local target=linux-x64 version work
+  [ "$(uname -m)" = aarch64 ] && target=linux-arm64
+  [ "$target" = linux-x64 ] && ! grep -qw avx2 /proc/cpuinfo && target=linux-x64-baseline
+  ls /lib/ld-musl-* > /dev/null 2>&1 && target="$target-musl"
+  version="$(curl -fsSL https://registry.npmjs.org/@opencode/cli/latest | grep -o '"version":"[^"]*"' | head -n 1 | cut -d '"' -f 4)"
+  echo "Ini-install ang OpenCode $version ($target)"
+  work="$(mktemp -d "$DIR/install.XXXXXX")" || return 1
+  if curl -fsSL --retry 3 "https://registry.npmjs.org/@opencode/cli-$target/-/cli-$target-$version.tgz" | tar -xz -C "$work" && [ -f "$work/package/bin/opencode" ]; then
+    chmod 755 "$work/package/bin/opencode"
+    mv "$work/package/bin/opencode" "$DIR/bin/opencode"
+  fi
+  rm -rf "$work"
+}
+install_gh() {
+  local arch=amd64 version=2.89.0
+  [ "$(uname -m)" = aarch64 ] && arch=arm64
+  echo "Ini-install ang gh $version"
+  curl -fsSL --retry 3 "https://github.com/cli/cli/releases/download/v$version/gh_${version}_linux_$arch.tar.gz" |
+    tar -xz -O "gh_${version}_linux_$arch/bin/gh" > "$DIR/bin/gh.new" && chmod 755 "$DIR/bin/gh.new" && mv "$DIR/bin/gh.new" "$DIR/bin/gh"
+}
+mkdir -p "$DIR/bin"
+for _ in 1 2 3; do
+  opencode --version > /dev/null 2>&1 && break
+  install_opencode
+done
+opencode --version > /dev/null 2>&1 || echo "HINDI NA-INSTALL ang OpenCode"
+command -v gh > /dev/null || install_gh
 
 make_public() {
   local public="" visibility
@@ -153,15 +181,20 @@ done
 if [ "$status" != 200 ]; then
   echo
   echo "HINDI PA GUMAGANA: HTTP $status. I-send ang screenshot nito:"
-  tail -n 15 "$DIR/setup.log"
+  grep -h PRETTY_NAME /etc/os-release || true
+  df -h "$BASE" | tail -n 1
+  grep -h '"image"' "$CONFIG" || true
+  grep -iE 'recovery|no space' "$BASE/.codespaces/.persistedshare/creation.log" 2> /dev/null | cut -c 27-150 | tail -n 3 || true
+  tail -n 8 "$DIR/setup.log"
   exit 1
 fi
 echo "GUMAGANA NA ANG SERVER. Puwede nang kumonekta ang app."
 
 # The devcontainer's start command writes server.log, so it's already in place once that exists.
-[ -e "$DIR/server.log" ] && { echo "TAPOS NA. Kusa na itong aandar pagbukas ng Codespace."; exit 0; }
+# GitHub's recovery container (Alpine) runs no start command.
+[ -e "$DIR/server.log" ] && ! grep -q '^ID=alpine' /etc/os-release && { echo "TAPOS NA. Kusa na itong aandar pagbukas ng Codespace."; exit 0; }
 echo "Ire-rebuild na ang Codespace. Mapuputol ang Terminal na ito, at normal iyon."
-if ! GH_TOKEN="$(cat "$DIR/github-token")" gh codespace rebuild -c "$CODESPACE_NAME"; then
+if ! GH_TOKEN="$(cat "$DIR/github-token")" PATH="$PATH:$DIR/bin" gh codespace rebuild -c "$CODESPACE_NAME"; then
   echo "Hindi na-rebuild. Gawin nang mano-mano: Command Palette → Codespaces: Rebuild Container."
   exit 1
 fi
