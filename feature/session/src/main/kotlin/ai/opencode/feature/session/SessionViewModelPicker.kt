@@ -124,7 +124,8 @@ internal fun rememberModelPickerState(store: StoreOf<SessionFeature.State, Sessi
     val hideModels by remember(store) { store.state.hideModelsExperiment.flow }.collectAsState(store.state.hideModelsExperiment.value)
     val displayNames by remember(store) { store.state.modelDisplayNamesByServer.flow }.collectAsState(store.state.modelDisplayNamesByServer.value)
     return remember(inputs, favorites, recents, variants, visibility, hideModels, displayNames) {
-        store.state.modelPickerState(favorites, recents, variants, displayNames)
+        val picker = store.state.modelPickerState(favorites, recents, variants, displayNames)
+        if (picker.models.isEmpty()) picker else picker.copy(models = listOf(offlineAIModel()) + picker.models)
     }
 }
 

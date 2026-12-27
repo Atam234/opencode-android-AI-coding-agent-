@@ -131,7 +131,16 @@ Hindi ito kinokopya, kaya huwag ilipat o burahin ang file. **Remove** ay nag-aal
 **Para bumilis:** maikli at tiyak na tanong, **New Chat** kapag bagong paksa, isara ang ibang app, at huwag hayaang
 uminit ang cellphone. Mas tama ang sagot kapag English ang tanong.
 
-**Hindi nito kaya:** magbukas ng repo, magpatakbo ng command, o gumawa ng buong app. Ang server pa rin ang para doon.
+**Para gumawa ito sa server mo (GitHub Codespace):**
+
+1. Sa chat ng project, pindutin ang pangalan ng model → **This Phone → Offline AI**. O sa Offline AI, pindutin ang
+   **Choose a Project to Work In** → pumili ng project o **GitHub Repositories**.
+2. Magbigay ng isang maliit na utos, halimbawa: *“Make a Python script fib.py that prints the first 10 Fibonacci numbers, then run it.”*
+3. Basahin ang gagawin nito, tapos **Allow Once** o **Always Allow**.
+
+Nasa cellphone ang AI, pero sa Codespace ang files at commands, kaya kailangan ng internet dito. Gamitin ang **1.5B**.
+
+**Hindi nito kaya:** gumawa ng buong app o mag-ayos ng mahirap na bug. Online na model ang para doon.
 
 | Kapag may problema | Gawin |
 | --- | --- |
@@ -140,6 +149,7 @@ uminit ang cellphone. Mas tama ang sagot kapag English ang tanong.
 | `Couldn’t load the model` | Isara ang ibang app, o gamitin ang 0.5B |
 | `This isn’t a GGUF model` | Mali ang uri ng file. Mag-download ng `.gguf` |
 | `Couldn’t find the file` | Nailipat o nabura ang file. **Remove**, tapos idagdag ulit |
+| `Stopped because the model kept repeating itself` | Paikliin ang utos, mag-English, o gamitin ang 1.5B |
 | `This message is too long` | Hatiin ang tanong o code |
 
 ## 3. Unang setup ng server

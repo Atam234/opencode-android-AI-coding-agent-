@@ -342,7 +342,7 @@
     <string name="session_local_ai_models">Offline Models</string>
     <string name="session_local_ai_new_chat">New Chat</string>
     <string name="session_local_ai_unavailable">Offline AI doesn’t run on this phone’s processor.</string>
-    <string name="session_local_ai_intro">These models run on the phone, with no internet and no server. They’re much smaller than online models, so check their answers. They can’t open your projects or run commands.</string>
+    <string name="session_local_ai_intro">These models run on the phone, with no internet and no server. They’re much smaller than online models, so check their answers. When you choose a project, they can also write files and run commands on its server.</string>
     <string name="session_local_ai_recommended">Best for this phone</string>
     <string name="session_local_ai_download">Download (%1$s)</string>
     <string name="session_local_ai_downloading">Downloading… %1$d%%</string>
@@ -364,4 +364,15 @@
     <string name="session_local_ai_file_summary">From your files (%1$s)</string>
     <string name="session_local_ai_file_missing">Couldn’t find the file. It may have been moved or deleted.</string>
     <string name="session_local_ai_too_large">This model may be too large for this phone. It could be very slow or close the app.</string>
+    <string name="session_local_ai_choose_project">Choose a Project to Work In</string>
+    <string name="session_local_ai_clear_project">Leave Project</string>
+    <string name="session_local_ai_project_description">The model runs on this phone and works in this project on your server. Ask for one small change at a time. Qwen2.5 Coder 1.5B does this best.</string>
+    <string name="session_local_ai_steps_title">Run this on your server?</string>
+    <string name="session_local_ai_step_write">Write %1$s</string>
+    <string name="session_local_ai_allow">Allow Once</string>
+    <string name="session_local_ai_always_allow">Always Allow</string>
+    <string name="session_local_ai_deny">Deny</string>
+    <string name="session_local_ai_server_working">Working on your server…</string>
+    <string name="session_local_ai_repeating">Stopped because the model kept repeating itself. Try a shorter request in English, or a larger model.</string>
+    <string name="session_local_ai_model_name">Offline AI</string>
 </resources>

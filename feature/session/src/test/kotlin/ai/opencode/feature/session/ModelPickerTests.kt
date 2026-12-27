@@ -30,6 +30,13 @@ import ai.opencode.core.dependencies.DependencyValues
 import ai.opencode.core.dependencies.TestClock
 import ai.opencode.core.dependencies.UuidClient
 import ai.opencode.feature.session.localai.LocalAIFeature
+import ai.opencode.feature.session.localai.LocalStep
+import ai.opencode.feature.session.localai.LocalSteps
+import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.model.OpenCodeProject
+import ai.opencode.server.ServerCommandClient
+import ai.opencode.server.ServerCommandResult
+import kotlinx.coroutines.flow.flowOf
 import ai.opencode.feature.system.localai.LocalAIClient
 import ai.opencode.feature.system.localai.LocalModel
 import ai.opencode.feature.system.localai.LocalModelsClient
@@ -412,13 +419,13 @@ class ModelPickerTests {
             )
             this[LocalAIClient] = LocalAIClient.testValue.copy(
                 isAvailable = { true },
-                reply = { _, messages ->
+                reply = { _, messages, _ ->
                     asked += messages.map { it.text }
                     flow {
                         emit(LocalReplyEvent.Loading)
                         emit(LocalReplyEvent.Text("Hi"))
                         if (asked.size > 1) hanging.await()
-                        emit(LocalReplyEvent.Finished(tokensPerSecond = 4f, reachedLimit = false))
+                        emit(LocalReplyEvent.Finished(tokensPerSecond = 4f))
                     }
                 },
             )
@@ -442,7 +449,7 @@ class ModelPickerTests {
         store.send(LocalAIFeature.Action.SendTapped) { it.copy(draft = "", reply = first) }
         store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Loading))
         store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Text("Hi"))) { it.copy(reply = written) }
-        store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Finished(4f, false))) { it.copy(reply = null, tokensPerSecond = 4f) }
+        store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Finished(4f))) { it.copy(reply = null, tokensPerSecond = 4f) }
 
         store.send(LocalAIFeature.Action.DraftChanged("More")) { it.copy(draft = "More") }
         val second = LocalAIFeature.Reply("00000000-0000-0000-0000-000000000003")
@@ -467,5 +474,84 @@ class ModelPickerTests {
         store.receive(LocalAIFeature.Action.StatusesLoaded(installed)) { it.copy(statuses = installed) }
         assertEquals(LocalModel.Small, store.state.model)
         store.finish()
+    }
+
+    /** Android only: Offline AI in a project runs the model's steps on the server once they're allowed. */
+    @Test
+    fun offlineAIRunsAllowedStepsOnTheServer() = runTest {
+        val replies = ArrayDeque(listOf("```file a.py\nprint(1)\n```\n```run\npython3 a.py\n```", "Done.", "```run\nrm a.py\n```"))
+        val read = mutableListOf<List<String>>()
+        val commands = mutableListOf<String>()
+        val server = OpenCodeServer(url = "http://one.invalid", username = "opencode", password = "x")
+        var isOffline = false
+        val installed = mapOf<LocalModel, Status>(LocalModel.Medium to Status.Installed)
+        val state = DependencyValues.withValues(DependencyValues.testing()) { LocalAIFeature.State(statuses = installed) }
+        state.server.set(server)
+        val store = TestStore(state, LocalAIFeature(), this) {
+            this[UuidClient] = UuidClient.incrementing()
+            this[HapticsClient] = HapticsRecorder().client
+            this[ServerCommandClient] = ServerCommandClient(
+                run = { _, directory, command, _ ->
+                    assertEquals("/work/app", directory)
+                    if (isOffline) throw OpenCodeClientError("Offline")
+                    commands += command
+                    ServerCommandResult(if (command.startsWith("files=")) "Files:\nb.txt\n" else if ("base64" in command) "" else "1\n", 0)
+                },
+            )
+            this[LocalAIClient] = LocalAIClient.testValue.copy(
+                reply = { _, messages, inProject ->
+                    assertTrue(inProject)
+                    read += messages.map { it.prompt }
+                    flowOf(LocalReplyEvent.Text(replies.removeFirst()), LocalReplyEvent.Finished(2f))
+                },
+            )
+        }
+        store.exhaustive = false
+        suspend fun settle() = repeat(8) { store.skipReceivedActions() }
+        store.send(LocalAIFeature.Action.ProjectPicked(OpenCodeProject("p", "app", "/work/app")))
+        store.send(LocalAIFeature.Action.DraftChanged("Make a.py and run it"))
+        store.send(LocalAIFeature.Action.SendTapped)
+        settle()
+        assertEquals(listOf(LocalStep.WriteFile("a.py", "print(1)\n"), LocalStep.Run("python3 a.py")), store.state.pendingSteps)
+        assertEquals(1, commands.size)
+        assertEquals("Files:\nb.txt\n\nMake a.py and run it", read.single().single())
+
+        // The server is away: the same steps can be allowed again.
+        isOffline = true
+        store.send(LocalAIFeature.Action.StepsAllowed)
+        settle()
+        assertEquals("Offline", store.state.error)
+        assertEquals(2, store.state.pendingSteps.size)
+        isOffline = false
+        store.send(LocalAIFeature.Action.StepsAllowed)
+        settle()
+        assertEquals("Results:\nWrote a.py\n$ python3 a.py\n1", read.last().last())
+        assertEquals("Done.", store.state.messages.value.last().text)
+        assertTrue(!store.state.isBusy)
+
+        store.send(LocalAIFeature.Action.DraftChanged("Delete it"))
+        store.send(LocalAIFeature.Action.SendTapped)
+        settle()
+        val before = commands.size
+        store.send(LocalAIFeature.Action.StepsDenied)
+        settle()
+        assertEquals(before, commands.size)
+        assertTrue(!store.state.isBusy)
+        store.finish()
+    }
+
+    /** Android only: the code blocks of a model on the phone, read as steps inside the project. */
+    @Test
+    fun offlineAIStepsStayInTheProject() {
+        fun parse(reply: String, request: String = "", isCut: Boolean = false) = LocalSteps.parse(reply, request, "/work/app", isCut)
+        assertEquals(listOf(LocalStep.WriteFile("src/a.py", "x\n")), parse("```file /work/app/src/a.py\nx\n```"))
+        assertEquals(listOf(LocalStep.WriteFile("passwd.txt", "x\n")), parse("```file /etc/passwd.txt\nx\n```"))
+        assertEquals(emptyList<LocalStep>(), parse("```file ../../b.txt\nx\n```"))
+        assertEquals(listOf(LocalStep.WriteFile("fib.py", "x\n")), parse("```python\nfib.py\nx\n```", "Make fib.py"))
+        assertEquals(listOf(LocalStep.WriteFile("index.html", "<p>\n")), parse("Here:\n```html\n<p>\n```\nThat's it."))
+        assertEquals(listOf(LocalStep.Run("ls")), parse("```bash\nls\n```\n```text\nnothing\n```"))
+        // A file cut off by the length limit would replace a whole one.
+        assertEquals(emptyList<LocalStep>(), parse("```file a.txt\nhalf", isCut = true))
+        assertEquals("printf %s 'eAo=' | base64 -d > './it'\\''s.txt'", LocalStep.WriteFile("it's.txt", "x\n").shellCommand)
     }
 }

@@ -3,6 +3,13 @@ package ai.opencode.feature.session.localai
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.store.StoreOf
 import ai.opencode.core.store.observe
+import ai.opencode.core.store.rememberScope
+import ai.opencode.core.ui.OpenCodeFonts
+import ai.opencode.core.ui.openCodeHairline
+import ai.opencode.feature.session.FolderBrowserFeature
+import ai.opencode.feature.session.ProjectPickerSheet
+import ai.opencode.feature.system.localai.LocalReplyEvent
+import androidx.compose.foundation.layout.heightIn
 import ai.opencode.core.ui.OpenCodeAlertDialog
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.OpenCodeErrorText
@@ -76,7 +83,30 @@ fun LocalAIView(store: StoreOf<LocalAIFeature.State, Action>, onClose: () -> Uni
     val state by store.observe { it }
     val messages by state.messages.flow.collectAsState()
     val pickedID by state.modelID.flow.collectAsState()
-    LocalAIContent(state, messages, pickedID, store::send, onClose)
+    // Observed so a change redraws; the state reads the project through its server.
+    val savedProject by state.savedProject.flow.collectAsState()
+    val server by state.server.flow.collectAsState()
+    val project = savedProject?.takeIf { it.serverID == server?.persistenceID }
+    LocalAIContent(state, messages, pickedID, project, hasServer = server != null, store::send, onClose)
+    state.projectPicker?.let { LocalProjectPicker(store, it, project) }
+}
+
+@Composable
+private fun LocalProjectPicker(store: StoreOf<LocalAIFeature.State, Action>, picker: LocalAIFeature.ProjectPicker, project: LocalProject?) {
+    val browser = store.rememberScope<LocalAIFeature.State, Action, FolderBrowserFeature.State, FolderBrowserFeature.Action>(
+        // The last state while the sheet slides away.
+        state = { it.projectPicker?.browser ?: picker.browser },
+        action = Action::FolderBrowser,
+    )
+    ProjectPickerSheet(
+        projects = picker.projects.filter { it.name.contains(picker.filter.trim(), ignoreCase = true) },
+        draftProject = picker.projects.firstOrNull { it.directory == project?.directory },
+        projectFilter = picker.filter,
+        onProjectFilterChange = { store.send(Action.ProjectFilterChanged(it)) },
+        onProjectPicked = { store.send(Action.ProjectPicked(it)) },
+        onCancel = { store.send(Action.ProjectPickerClosed) },
+        folderBrowser = browser,
+    )
 }
 
 @Composable
@@ -84,6 +114,8 @@ internal fun LocalAIContent(
     state: LocalAIFeature.State,
     messages: List<LocalMessage>,
     pickedID: String?,
+    project: LocalProject?,
+    hasServer: Boolean,
     send: (Action) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -136,7 +168,7 @@ internal fun LocalAIContent(
                     Modifier.fillMaxSize(),
                 )
                 state.isPickingModel -> LocalModelList(state, pickedID, onPickFile = { filePicker.launch(arrayOf("*/*")) }, send)
-                model != null -> LocalConversation(state, messages, send)
+                model != null -> LocalConversation(state, messages, project, hasServer, send)
             }
         }
     }
@@ -263,8 +295,14 @@ private fun LocalModelCard(
 }
 
 @Composable
-private fun LocalConversation(state: LocalAIFeature.State, messages: List<LocalMessage>, send: (Action) -> Unit) {
-    KeepScreenOn(state.reply != null)
+private fun LocalConversation(
+    state: LocalAIFeature.State,
+    messages: List<LocalMessage>,
+    project: LocalProject?,
+    hasServer: Boolean,
+    send: (Action) -> Unit,
+) {
+    KeepScreenOn(state.reply != null || state.isServerWorking)
     Column(
         Modifier.widthIn(max = TranscriptMetrics.readableColumnWidth).fillMaxSize().navigationBarsPadding().imePadding(),
     ) {
@@ -272,9 +310,9 @@ private fun LocalConversation(state: LocalAIFeature.State, messages: List<LocalM
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 OpenCodeContentUnavailable(
                     SFSymbol.Cpu,
-                    stringResource(R.string.session_local_ai_empty_title),
+                    project?.name ?: stringResource(R.string.session_local_ai_empty_title),
                     Modifier.verticalScroll(rememberScrollState()),
-                    description = stringResource(R.string.session_local_ai_empty_description),
+                    description = stringResource(if (project != null) R.string.session_local_ai_project_description else R.string.session_local_ai_empty_description),
                 )
             }
         } else {
@@ -289,10 +327,16 @@ private fun LocalConversation(state: LocalAIFeature.State, messages: List<LocalM
                     item(key = reply.id) { StandaloneMarkdown(reply.id, reply.text, isStreaming = true) }
                 }
                 items(messages.asReversed(), key = { it.id }) { message ->
-                    if (message.isFromUser) LocalUserMessage(message.text) else StandaloneMarkdown(message.id, message.text)
+                    when {
+                        message.isResult -> LocalStepResults(message.text)
+                        message.isFromUser -> LocalUserMessage(message.text)
+                        else -> StandaloneMarkdown(message.id, message.text)
+                    }
                 }
             }
         }
+        if (state.pendingSteps.isNotEmpty()) LocalStepsRequest(state.pendingSteps, send)
+        if (hasServer) LocalProjectRow(project, isEnabled = !state.isBusy, send)
         LocalComposer(state, send)
     }
 }
@@ -311,6 +355,84 @@ private fun LocalUserMessage(text: String) {
     }
 }
 
+/** What the server answered, as the model reads it. */
+@Composable
+private fun LocalStepResults(text: String) {
+    SelectionContainer {
+        Text(
+            text.substringAfter('\n'),
+            style = OpenCodeTextStyles.caption1.copy(fontFamily = OpenCodeFonts.monospace),
+            color = OpenCodeTheme.colors.secondaryText,
+            modifier = Modifier.fillMaxWidth().background(OpenCodeSurfaces.neutralFill, OpenCodeShape.card).padding(12.dp),
+        )
+    }
+}
+
+/** The steps the model wants to take on the server. The files' contents are in its message above. */
+@Composable
+private fun LocalStepsRequest(steps: List<LocalStep>, send: (Action) -> Unit) {
+    val colors = OpenCodeTheme.colors
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(colors.groupedCard, OpenCodeShape.card)
+            .openCodeHairline(OpenCodeShape.card).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.session_local_ai_steps_title), style = OpenCodeTextStyles.headline, color = colors.text)
+        Column(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (step in steps) {
+                Text(
+                    when (step) {
+                        is LocalStep.WriteFile -> stringResource(R.string.session_local_ai_step_write, step.path)
+                        is LocalStep.Run -> "$ ${step.command}"
+                    },
+                    style = OpenCodeTextStyles.footnote.copy(fontFamily = OpenCodeFonts.monospace),
+                    color = colors.text,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OpenCodePrimaryButton(stringResource(R.string.session_local_ai_allow), onClick = { send(Action.StepsAllowed) }, modifier = Modifier.weight(1f))
+            OpenCodeSecondaryButton(stringResource(R.string.session_local_ai_always_allow), onClick = { send(Action.StepsAlwaysAllowed) })
+        }
+        TextButton(onClick = { send(Action.StepsDenied) }) { Text(stringResource(R.string.session_local_ai_deny)) }
+    }
+}
+
+/** The server folder the model works in, or the way to pick one. */
+@Composable
+private fun LocalProjectRow(project: LocalProject?, isEnabled: Boolean, send: (Action) -> Unit) {
+    val color = if (project != null) OpenCodeTheme.colors.text else OpenCodeTheme.colors.secondaryText
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.weight(1f, fill = false).clickable(enabled = isEnabled, role = Role.Button) { send(Action.ProjectTapped) }.openCodeTapTarget(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OpenCodeIcon(if (project != null) SFSymbol.FolderFill else SFSymbol.Folder, contentDescription = null, size = 16.dp, tint = color)
+            Text(
+                project?.name ?: stringResource(R.string.session_local_ai_choose_project),
+                style = OpenCodeTextStyles.subheadline,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+            )
+        }
+        if (project != null) {
+            OpenCodeIconButton(
+                SFSymbol.Xmark,
+                stringResource(R.string.session_local_ai_clear_project),
+                onClick = { send(Action.ProjectCleared) },
+                style = OpenCodeIconButtonStyle.Standard,
+                enabled = isEnabled,
+            )
+        }
+    }
+}
+
 /** What the model is doing, why it stopped, or how fast it was. */
 @Composable
 private fun LocalReplyStatus(state: LocalAIFeature.State, canRetry: Boolean, send: (Action) -> Unit) {
@@ -320,7 +442,9 @@ private fun LocalReplyStatus(state: LocalAIFeature.State, canRetry: Boolean, sen
         is Reply.Phase.Reading -> stringResource(R.string.session_local_ai_reading, percent(phase.fraction))
         Reply.Phase.Writing -> stringResource(R.string.session_local_ai_writing)
         null -> when {
-            state.reachedLimit -> stringResource(R.string.session_local_ai_limit)
+            state.isServerWorking -> stringResource(R.string.session_local_ai_server_working)
+            state.replyEnd == LocalReplyEvent.End.Repeating -> stringResource(R.string.session_local_ai_repeating)
+            state.replyEnd == LocalReplyEvent.End.LengthLimit -> stringResource(R.string.session_local_ai_limit)
             speed != null -> stringResource(R.string.session_local_ai_speed, speed)
             else -> null
         }
@@ -328,7 +452,7 @@ private fun LocalReplyStatus(state: LocalAIFeature.State, canRetry: Boolean, sen
     Column {
         state.error?.let { OpenCodeErrorText(it) }
         if (text != null) Text(text, style = OpenCodeTextStyles.footnote, color = OpenCodeTheme.colors.secondaryText)
-        if (state.reply == null && canRetry) {
+        if (!state.isBusy && canRetry) {
             Row(
                 Modifier.clickable(role = Role.Button) { send(Action.RetryTapped) }.openCodeTapTarget(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -355,7 +479,7 @@ private fun LocalComposer(state: LocalAIFeature.State, send: (Action) -> Unit) {
             placeholder = stringResource(R.string.session_local_ai_placeholder),
             maxLines = 6,
         )
-        if (state.reply != null) {
+        if (state.reply != null || state.isServerWorking) {
             OpenCodeIconButton(SFSymbol.StopFill, stringResource(R.string.session_local_ai_stop), onClick = { send(Action.StopTapped) })
         } else {
             OpenCodeIconButton(

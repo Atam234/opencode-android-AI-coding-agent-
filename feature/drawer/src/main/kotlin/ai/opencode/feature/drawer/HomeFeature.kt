@@ -635,7 +635,8 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         /** Opens the form for a server entered by address. */
         data object AddServerRequested : DelegateAction
         /** Opens the chat with a model on the phone. */
-        data object OfflineAIRequested : DelegateAction
+        /** [directory]: the folder to work in on the current server; null keeps the last choice. */
+        data class OfflineAIRequested(val directory: String? = null) : DelegateAction
     }
 
     sealed interface Action {

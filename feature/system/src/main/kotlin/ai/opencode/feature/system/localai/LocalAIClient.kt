@@ -30,8 +30,11 @@ data class LocalAIClient(
     val recommended: () -> LocalModel,
     /** Whether [LocalModel] needs more memory than this phone can spare. */
     val isTooLarge: (LocalModel) -> Boolean,
-    /** Loads [LocalModel] if needed and answers the last message. Cancelling stops the reply. Fails with [IOException]. */
-    val reply: (LocalModel, List<LocalMessage>) -> Flow<LocalReplyEvent>,
+    /**
+     * Loads [LocalModel] if needed and answers the last message, as an agent in a project when [Boolean].
+     * Cancelling stops the reply. Fails with [IOException].
+     */
+    val reply: (LocalModel, List<LocalMessage>, Boolean) -> Flow<LocalReplyEvent>,
     /** Gives the model's memory back. */
     val unload: suspend () -> Unit,
 ) {
@@ -50,24 +53,26 @@ data class LocalAIClient(
             isAvailable = { false },
             recommended = { LocalModel.Small },
             isTooLarge = { false },
-            reply = { _, _ -> emptyFlow() },
+            reply = { _, _, _ -> emptyFlow() },
             unload = {},
         )
     }
 }
 
 sealed interface LocalReplyEvent {
+    enum class End { Complete, LengthLimit, Repeating }
+
     data object Loading : LocalReplyEvent
     /** How much of the prompt has been read, 0 to 1. */
     data class Reading(val fraction: Float) : LocalReplyEvent
     data class Text(val text: String) : LocalReplyEvent
-    data class Finished(val tokensPerSecond: Float, val reachedLimit: Boolean) : LocalReplyEvent
+    data class Finished(val tokensPerSecond: Float, val end: End = End.Complete) : LocalReplyEvent
 }
 
 private const val CONTEXT_TOKENS = 4096
 private const val REPLY_TOKENS = 1024
-/** Room for the system message and the reply's opening. */
-private const val PROMPT_TOKENS = CONTEXT_TOKENS - REPLY_TOKENS - 96
+/** Room for the system message, the project example and the reply's opening. */
+private const val PROMPT_TOKENS = CONTEXT_TOKENS - REPLY_TOKENS - 320
 /** At most what a chat format adds around a message. */
 private const val TURN_TOKENS = 12
 private const val MEDIUM_MODEL_MEMORY = 5_000_000_000L
@@ -76,6 +81,7 @@ private const val ENGINE_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 4
 
 private const val OUTCOME_FAILED = -1
 private const val OUTCOME_LIMIT = 2
+private const val OUTCOME_REPEATING = 3
 
 private class LocalEngineRunner(private val context: Context) {
     private val dispatcher = Executors.newSingleThreadExecutor { work ->
@@ -100,13 +106,13 @@ private class LocalEngineRunner(private val context: Context) {
         return memory.totalMem
     }
 
-    fun reply(model: LocalModel, messages: List<LocalMessage>): Flow<LocalReplyEvent> = callbackFlow {
+    fun reply(model: LocalModel, messages: List<LocalMessage>, inProject: Boolean): Flow<LocalReplyEvent> = callbackFlow {
         launch(dispatcher) {
             if (loaded != model) {
                 trySend(LocalReplyEvent.Loading)
                 load(model)
             }
-            val costs = messages.map { NativeEngine.countTokens(handle, it.text.toByteArray()) + TURN_TOKENS }
+            val costs = messages.map { NativeEngine.countTokens(handle, it.prompt.toByteArray()) + TURN_TOKENS }
             val start = LocalPrompt.windowStart(messages, costs, PROMPT_TOKENS)
                 ?: throw IOException(localized(R.string.system_local_ai_message_too_long))
             val listener = object : NativeEngine.Listener {
@@ -116,8 +122,8 @@ private class LocalEngineRunner(private val context: Context) {
                     if (trySend(event).isFailure) throw CancellationException()
                 }
             }
-            val sent = messages.drop(start)
-            val texts = (listOf(LocalPrompt.SYSTEM) + sent.map { it.text }).map { it.toByteArray() }.toTypedArray()
+            val sent = (if (inProject) LocalPrompt.projectExample else emptyList()) + messages.drop(start)
+            val texts = (listOf(if (inProject) LocalPrompt.PROJECT_SYSTEM else LocalPrompt.SYSTEM) + sent.map { it.prompt }).map { it.toByteArray() }.toTypedArray()
             val isFromUser = booleanArrayOf(false) + sent.map { it.isFromUser }
             val result = NativeEngine.generate(handle, texts, isFromUser, REPLY_TOKENS, listener)
             val (outcome, promptTokens, reused, replyTokens) = result
@@ -129,7 +135,12 @@ private class LocalEngineRunner(private val context: Context) {
             }
             if (outcome == OUTCOME_FAILED) throw IOException(localized(R.string.system_local_ai_reply_failed))
             val speed = if (replyMillis > 0) replyTokens * 1000f / replyMillis else 0f
-            trySend(LocalReplyEvent.Finished(speed, reachedLimit = outcome == OUTCOME_LIMIT))
+            val end = when (outcome) {
+                OUTCOME_LIMIT -> LocalReplyEvent.End.LengthLimit
+                OUTCOME_REPEATING -> LocalReplyEvent.End.Repeating
+                else -> LocalReplyEvent.End.Complete
+            }
+            trySend(LocalReplyEvent.Finished(speed, end))
             close()
         }
         awaitClose { synchronized(lock) { if (handle != 0L) NativeEngine.stop(handle) } }

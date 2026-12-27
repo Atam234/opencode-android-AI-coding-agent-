@@ -51,6 +51,7 @@ import ai.opencode.feature.voice.ScreenAwakeClient
 import ai.opencode.feature.voice.VoiceCallLogClient
 import ai.opencode.feature.voice.VoiceCallServiceClient
 import ai.opencode.feature.voice.VoiceFeature
+import ai.opencode.server.model.OpenCodeProject
 import ai.opencode.server.CachedHomeSnapshot
 import ai.opencode.server.ConnectionFailureDetail
 import ai.opencode.server.LocalNetworkPermission
@@ -809,7 +810,13 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         is HomeFeature.DelegateAction.ServerRemovalConfirmed -> serverDeleted(state, action.server)
         HomeFeature.DelegateAction.PairServerRequested -> Reduced(beginScanningPairingCode(state))
         HomeFeature.DelegateAction.AddServerRequested -> Reduced(beginNewServer(state))
-        HomeFeature.DelegateAction.OfflineAIRequested -> Reduced(state.copy(localAI = LocalAIFeature.State()))
+        is HomeFeature.DelegateAction.OfflineAIRequested -> Reduced(
+            state.copy(localAI = LocalAIFeature.State()),
+            action.directory?.let { directory ->
+                val project = LocalAIFeature.Action.ProjectPicked(OpenCodeProject.folder(directory, emptyList()))
+                Effect.send(Action.LocalAI(PresentationAction.Presented(project)))
+            } ?: Effect.none(),
+        )
     }
 
     // MARK: Notifications and system actions

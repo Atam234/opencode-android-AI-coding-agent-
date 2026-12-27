@@ -292,6 +292,8 @@ private fun HomeFeature.reduceSessionDelegate(state: State, delegate: SessionFea
         if (session == null) Reduced(state)
         else Reduced(state.copy(pendingDeletion = session, deletionError = null), Effect.send(Action.DeleteSessionConfirmed))
     }
+    is SessionFeature.Delegate.OfflineAIRequested ->
+        Reduced(state, Effect.send(Action.Delegate(HomeFeature.DelegateAction.OfflineAIRequested(delegate.directory))))
     SessionFeature.Delegate.ReportProblem -> {
         val context = state.problemReportContext
         Reduced(state, Effect.send(Action.Traces(TraceUploadsFeature.Action.ReportProblemTapped(context, state.problemReportDestination(context)))))

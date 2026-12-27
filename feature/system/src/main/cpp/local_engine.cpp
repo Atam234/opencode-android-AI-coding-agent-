@@ -159,6 +159,19 @@ void LocalEngine::tune(double seconds) {
     }
 }
 
+/** Whether the reply ends in the same passage over and over: three times, and at least 48 tokens of it. */
+static bool repeats(const std::vector<llama_token> & reply) {
+    const size_t size = reply.size();
+    for (size_t period = 1; period <= 160; period++) {
+        const size_t span = std::max<size_t>(period * 3, 48);
+        if (span > size) break;
+        bool same = true;
+        for (size_t i = size - span + period; same && i < size; i++) same = reply[i] == reply[i - period];
+        if (same) return true;
+    }
+    return false;
+}
+
 LocalEngine::Stats LocalEngine::generate(const std::vector<Message> & messages, int max_tokens,
                                          const std::function<void(int, int)> & on_prompt,
                                          const std::function<void(const std::string &)> & on_text) {
@@ -177,7 +190,11 @@ LocalEngine::Stats LocalEngine::generate(const std::vector<Message> & messages, 
     while (shared < evaluated.size() && shared < tokens.size() && evaluated[shared] == tokens[shared]) shared++;
     // The last token is always read again: its logits pick the reply's first token.
     if (shared == tokens.size()) shared--;
-    llama_memory_seq_rm(llama_get_memory(ctx), 0, static_cast<llama_pos>(shared), -1);
+    // Recurrent models can't forget only a part, so they start over.
+    if (!llama_memory_seq_rm(llama_get_memory(ctx), 0, static_cast<llama_pos>(shared), -1)) {
+        llama_memory_clear(llama_get_memory(ctx), true);
+        shared = 0;
+    }
     evaluated.resize(shared);
     stats.reused_tokens = static_cast<int>(shared);
     llama_sampler_reset(sampler);
@@ -196,6 +213,7 @@ LocalEngine::Stats LocalEngine::generate(const std::vector<Message> & messages, 
     stats.prompt_seconds = now_seconds() - started;
 
     std::string pending;
+    std::vector<llama_token> reply;
     started = now_seconds();
     const int limit = std::min(max_tokens, context - total);
     while (true) {
@@ -214,6 +232,11 @@ LocalEngine::Stats LocalEngine::generate(const std::vector<Message> & messages, 
         if (whole > 0) {
             on_text(pending.substr(0, whole));
             pending.erase(0, whole);
+        }
+        reply.push_back(token);
+        if (repeats(reply)) {
+            stats.outcome = 3;
+            break;
         }
         if (stats.reply_tokens >= limit) {
             stats.outcome = 2;

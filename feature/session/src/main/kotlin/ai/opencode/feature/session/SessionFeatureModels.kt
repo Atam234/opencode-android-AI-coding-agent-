@@ -1,5 +1,6 @@
 package ai.opencode.feature.session
 
+import ai.opencode.core.strings.localized
 import ai.opencode.feature.composer.modelpicker.ModelDisplayNames
 import ai.opencode.feature.composer.modelpicker.ModelPickerState
 import ai.opencode.feature.composer.RequestDockFeature
@@ -81,7 +82,7 @@ internal fun SessionFeature.reduceModelsAndFamily(state: State, action: Action):
         }
     }
 
-    is Action.ModelPicked -> {
+    is Action.ModelPicked -> if (action.model.isOfflineAI) openOfflineAI(state) else {
         val model = action.model
         // Keep the reasoning variant when the new model offers it too.
         val variant = state.currentModel?.variant?.takeIf { it in model.variants }
@@ -90,7 +91,7 @@ internal fun SessionFeature.reduceModelsAndFamily(state: State, action: Action):
         Reduced(pick(ref, state).copy(activePicker = null))
     }
 
-    is Action.ModelPickedWithLevel -> Reduced(pickWithLevel(action.model, action.level, action.ticked, state))
+    is Action.ModelPickedWithLevel -> if (action.model.isOfflineAI) openOfflineAI(state) else Reduced(pickWithLevel(action.model, action.level, action.ticked, state))
 
     is Action.ModelLevelPicked -> {
         val picker = state.activePicker
@@ -110,7 +111,7 @@ internal fun SessionFeature.reduceModelsAndFamily(state: State, action: Action):
         }
     }
 
-    is Action.ToggleFavoriteModel -> {
+    is Action.ToggleFavoriteModel -> if (action.model.isOfflineAI) Reduced(state) else {
         haptics.play(Haptic.selection)
         val id = action.model.id
         state.favoriteModelIDs.update { ids -> if (id in ids) ids - id else ids + id }
@@ -505,6 +506,22 @@ private fun SessionFeature.fetchModels(state: State): Effect<Action> {
             send(Action.ModelsResponse(Result.failure(error)))
         }
     }.cancellable(CancelID.Models, cancelInFlight = true)
+}
+
+private const val OFFLINE_AI_PROVIDER = "this-phone"
+
+/** Offline AI's row in the model list. The server doesn't know it: picking it opens Offline AI in the session's folder. */
+internal fun offlineAIModel() = OpenCodeModel(
+    modelID = "offline-ai",
+    providerID = OFFLINE_AI_PROVIDER,
+    name = localized(R.string.session_local_ai_model_name),
+)
+
+private val OpenCodeModel.isOfflineAI: Boolean get() = providerID == OFFLINE_AI_PROVIDER
+
+private fun openOfflineAI(state: State): Reduced<State, Action> {
+    val directory = state.session?.directory ?: state.draftProject?.directory
+    return Reduced(state.copy(activePicker = null), Effect.send(Action.Delegate(SessionFeature.Delegate.OfflineAIRequested(directory))))
 }
 
 /** The model picker's inputs as `:feature:composer`'s pickers read them. */

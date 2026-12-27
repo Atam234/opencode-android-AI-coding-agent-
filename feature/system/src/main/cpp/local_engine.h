@@ -19,7 +19,7 @@ public:
         double prompt_seconds = 0;
         double reply_seconds = 0;
         int threads = 0;
-        /** 0 finished, 1 stopped, 2 reached the length limit, -1 failed. */
+        /** 0 finished, 1 stopped, 2 reached the length limit, 3 kept repeating itself, -1 failed. */
         int outcome = 0;
     };
 

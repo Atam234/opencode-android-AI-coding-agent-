@@ -1,22 +1,14 @@
 package ai.opencode.server
 
-import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.strings.localized
-import ai.opencode.server.live.DataPayload
-import ai.opencode.server.live.ShellInfo
-import ai.opencode.server.live.encodedBody
-import ai.opencode.server.live.request
-import ai.opencode.server.live.requestShellOutput
-import ai.opencode.server.retry.RetryPolicy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 @Serializable
 data class GitHubRepository(
@@ -60,28 +52,14 @@ private suspend fun listRepositories(): List<GitHubRepository> {
     return repositories.distinctBy { it.fullName }
 }
 
-@Serializable
-private data class ShellBody(val command: String, val timeout: Long)
-
 private suspend fun checkOut(server: OpenCodeServer, repository: GitHubRepository): String {
     val command = checkoutCommand(repository.fullName) ?: throw OpenCodeClientError(localized(R.string.server_error_invalid_url))
-    val clock = dependency(Clock)
-    var shell = request<DataPayload<ShellInfo>>(
-        "/api/shell",
-        method = "POST",
-        body = encodedBody(ShellBody(command, cloneTimeout.inWholeMilliseconds)),
-        retry = RetryPolicy.once,
-        server = server,
-    ).data
-    while (shell.status == "running") {
-        clock.sleep(1.seconds)
-        shell = request<DataPayload<ShellInfo>>("/api/shell/${shell.id}", server = server).data
-    }
-    val output = requestShellOutput(server, directory = null, shell.id, cursor = 0, limit = 20_000).output.trim()
+    val result = runCommand(server, null, command, cloneTimeout)
+    val output = result.output.trim()
     val lastLine = output.lines().last()
-    if (shell.exit != 0.0 || !lastLine.startsWith("/")) {
-        AppLog.app.notice { "Checkout failed: ${shell.status} ${shell.exit}" }
-        throw OpenCodeClientError(output.ifEmpty { shell.status })
+    if (result.exitCode != 0 || !lastLine.startsWith("/")) {
+        AppLog.app.notice { "Checkout failed: ${result.exitCode}" }
+        throw OpenCodeClientError(output.ifEmpty { OpenCodeClientError.UNREACHABLE_MESSAGE })
     }
     return lastLine
 }

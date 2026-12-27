@@ -294,6 +294,6 @@ internal suspend fun requestShellOutput(server: OpenCodeServer, directory: Strin
         server = server,
     ).data
 
-internal suspend fun requestStopShell(server: OpenCodeServer, directory: String, shellID: String) {
+internal suspend fun requestStopShell(server: OpenCodeServer, directory: String?, shellID: String) {
     perform("/api/shell/$shellID", query = locationQuery(directory), method = "DELETE", server = server)
 }

@@ -903,6 +903,8 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         /** A recording's words for another session's composer, unsent. */
         data class KeepDraft(val target: SharedDraftTarget, val draft: SharedComposerDraft) : Delegate
         data object ReportProblem : Delegate
+        /** Offline AI was picked in the model list, for this folder on the server. */
+        data class OfflineAIRequested(val directory: String?) : Delegate
     }
 
     /** One authoritative read's result. */
