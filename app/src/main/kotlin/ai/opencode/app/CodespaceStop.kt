@@ -50,8 +50,8 @@ class CodespaceStopWorker(context: Context, parameters: WorkerParameters) : Coro
         val isBusy = try {
             dependency(OpenCodeClient).homeSnapshot(server).activeSessionIDs.isNotEmpty()
         } catch (error: OpenCodeClientError) {
-            // One missed read may hide a running session.
-            runAttemptCount == 0
+            // Without an answer the Codespace may be busy or being set up; GitHub's idle timeout stops it.
+            return if (runAttemptCount < 3) Result.retry() else Result.success()
         }
         if (isBusy) return Result.retry()
         return try {

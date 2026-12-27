@@ -44,6 +44,7 @@ fi
 printf '%s\n' "$PROJECT" > "$DIR/project"
 
 # A rebuild empties the home folder: copy the chats and settings out while the server is off.
+pkill -f "$DIR/start.sh" || true
 pkill -f "opencode serve" || true
 sleep 1
 for folder in .local/share/opencode .config/opencode; do
@@ -61,7 +62,7 @@ PORT=4096
 export PATH="$DIR/npm/bin:$PATH"
 
 exec 9>"$DIR/lock"
-flock -n 9 || { echo "Tumatakbo na."; exit 0; }
+flock -w 10 9 || { echo "Tumatakbo na."; exit 0; }
 
 # Chats, API keys and settings live outside the container.
 keep() {
@@ -80,16 +81,19 @@ keep .config/opencode
 [ -x "$DIR/npm/bin/opencode" ] || npm install -g --prefix "$DIR/npm" @opencode/cli 9>&-
 
 make_public() {
-  local public=""
+  local public="" visibility
   export GH_TOKEN
   GH_TOKEN="$(cat "$DIR/github-token")"
   # Checked for five minutes: a port can go back to private while the Codespace is still starting.
   for _ in $(seq 1 60); do
-    if gh codespace ports -c "$CODESPACE_NAME" --json sourcePort,visibility -q ".[] | select(.sourcePort == $PORT) | .visibility" | grep -qx public; then
+    visibility="$(gh codespace ports -c "$CODESPACE_NAME" --json sourcePort,visibility -q ".[] | select(.sourcePort == $PORT) | .visibility")"
+    if [ "$visibility" = public ]; then
       [ -n "$public" ] || echo "PUBLIC NA"
       public=yes
     else
       public=""
+      # Only a connected editor forwards ports by itself, and `visibility` fails for a port that isn't forwarded.
+      [ -n "$visibility" ] || timeout 15 gh codespace ports forward "$PORT:1$PORT" -c "$CODESPACE_NAME"
       gh codespace ports visibility "$PORT:public" -c "$CODESPACE_NAME"
     fi
     sleep 5
@@ -137,6 +141,25 @@ if ! grep -qF "$DIR/start.sh" "$CONFIG"; then
   echo "Idagdag muna ang linya sa itaas, tapos patakbuhin ulit ito."
   exit 1
 fi
+echo "Pinapatakbo at sinusubukan ang server. Hanggang 4 na minuto ito..."
+setsid nohup bash "$DIR/start.sh" > "$DIR/setup.log" 2>&1 < /dev/null 3<&- &
+status=""
+for _ in $(seq 1 "${AUGOP_TRIES:-48}"); do
+  sleep "${AUGOP_WAIT:-5}"
+  # Through the public address, as the app sees it.
+  status="$(printf 'user = "opencode:%s"\n' "$(cat "$DIR/password")" | curl -s -m 10 -o /dev/null -w '%{http_code}' -K - "https://$CODESPACE_NAME-4096.app.github.dev/api/info" || true)"
+  [ "$status" = 200 ] && break
+done
+if [ "$status" != 200 ]; then
+  echo
+  echo "HINDI PA GUMAGANA: HTTP $status. I-send ang screenshot nito:"
+  tail -n 15 "$DIR/setup.log"
+  exit 1
+fi
+echo "GUMAGANA NA ANG SERVER. Puwede nang kumonekta ang app."
+
+# The devcontainer's start command writes server.log, so it's already in place once that exists.
+[ -e "$DIR/server.log" ] && { echo "TAPOS NA. Kusa na itong aandar pagbukas ng Codespace."; exit 0; }
 echo "Ire-rebuild na ang Codespace. Mapuputol ang Terminal na ito, at normal iyon."
 if ! GH_TOKEN="$(cat "$DIR/github-token")" gh codespace rebuild -c "$CODESPACE_NAME"; then
   echo "Hindi na-rebuild. Gawin nang mano-mano: Command Palette → Codespaces: Rebuild Container."
