@@ -33,6 +33,8 @@ import ai.opencode.feature.drawer.keepingSettings
 import ai.opencode.feature.drawer.persistingSnapshot
 import ai.opencode.feature.media.BrowserFeature
 import ai.opencode.feature.session.SessionFeature
+import ai.opencode.feature.session.localai.LocalAIFeature
+import ai.opencode.feature.system.localai.LocalAIClient
 import ai.opencode.feature.settings.onboarding.ResonanceFeature
 import ai.opencode.feature.system.NotificationDestination
 import ai.opencode.feature.system.SessionDirectory
@@ -127,6 +129,8 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         /** The pairing code's own addresses, preferred over the others (`OpenCodeServer.preferredURLs`). */
         val preferredURLs: List<String> = emptyList(),
         val isScanningPairingCode: Boolean = false,
+        /** Offline AI, which needs no server and shows over everything else. */
+        val localAI: LocalAIFeature.State? = null,
         val pendingPairing: PendingPairing? = null,
         val ignoredPendingPairingCount: Int = 0,
         val pairingError: String? = null,
@@ -241,7 +245,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
          * must not appear beneath it (the drawer, a client tool's consent card).
          */
         val presentsOverApp: Boolean
-            get() = isEditingServer || isScanningPairingCode || pendingPairing != null || pairingError != null ||
+            get() = isEditingServer || isScanningPairingCode || localAI != null || pendingPairing != null || pairingError != null ||
                 shareError != null || notificationError != null || systemActionError != null
 
         /** A call that is connecting or connected keeps the screen on, but only in the foreground. */
@@ -491,6 +495,8 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         data class ServerTapped(val server: OpenCodeServer) : Action
         data object ReturnToServerTapped : Action
         data class ServerDeleted(val server: OpenCodeServer) : Action
+        data object LocalAITapped : Action
+        data class LocalAI(val action: PresentationAction<LocalAIFeature.Action>) : Action
         data object ScanPairingCodeTapped : Action
         data object ScannerDismissed : Action
         data object PastePairingCodeTapped : Action
@@ -531,7 +537,22 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         childID = { it.id },
     )
 
-    private val whatsNewBody: Reducer<State, Action> = body.keepingWhatsNewAcrossHomes()
+    private val localAIBody: Reducer<State, Action> = ifLet(
+        id = "localAI",
+        parent = body,
+        state = { it.localAI },
+        setState = { s, localAI -> s.copy(localAI = localAI) },
+        action = { (it as? Action.LocalAI)?.action },
+        embed = Action::LocalAI,
+        child = LocalAIFeature(),
+    )
+        .onChange({ it.localAI != null }) { _, isOpen, state ->
+            if (isOpen) return@onChange Reduced(state)
+            val ai = dependency(LocalAIClient)
+            Reduced(state, Effect.run { ai.unload() })
+        }
+
+    private val whatsNewBody: Reducer<State, Action> = localAIBody.keepingWhatsNewAcrossHomes()
 
     private val resonanceBody: Reducer<State, Action> = combine(
         whatsNewBody,
@@ -704,7 +725,8 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         is Action.HomeResponse -> homeResponse(state, action)
         is Action.ServerSwitchTimedOut -> serverSwitchTimedOut(action.attemptID, state)
         is Action.Home -> home(state, action.action)
-        is Action.Resonance, is Action.ClientTools, is Action.DelegatorClientTools, is Action.VoiceDelegatorLocated, is Action.VoiceOpenSession -> Reduced(state)
+        Action.LocalAITapped -> Reduced(state.copy(localAI = LocalAIFeature.State()))
+        is Action.LocalAI, is Action.Resonance, is Action.ClientTools, is Action.DelegatorClientTools, is Action.VoiceDelegatorLocated, is Action.VoiceOpenSession -> Reduced(state)
     }
 
     /**
@@ -787,6 +809,7 @@ class AppFeature : Reducer<AppFeature.State, AppFeature.Action> {
         is HomeFeature.DelegateAction.ServerRemovalConfirmed -> serverDeleted(state, action.server)
         HomeFeature.DelegateAction.PairServerRequested -> Reduced(beginScanningPairingCode(state))
         HomeFeature.DelegateAction.AddServerRequested -> Reduced(beginNewServer(state))
+        HomeFeature.DelegateAction.OfflineAIRequested -> Reduced(state.copy(localAI = LocalAIFeature.State()))
     }
 
     // MARK: Notifications and system actions

@@ -108,6 +108,31 @@ Kapag nakaayos na ang nasa itaas, puwede kang magtrabaho sa kahit anong repo mo:
 
 Mas malakas ang token na may **repo**: kaya nitong basahin at baguhin ang lahat ng repo mo, pati private.
 
+### Offline AI: AI sa mismong cellphone
+
+Gumagana ito kahit walang internet at walang server.
+
+1. **Settings → Offline AI** (o **Use Offline AI** sa unang screen).
+2. Pindutin ang **Download** ng model. Gumamit ng Wi-Fi: isang beses lang ito, tapos offline na.
+3. Pindutin ang **Chat** at magtanong.
+
+| Model | Laki | Para saan |
+| --- | --- | --- |
+| Qwen2.5 Coder 0.5B | mga 430 MB | Pinakamabilis. Maiikling code |
+| Qwen2.5 Coder 1.5B | mga 1.1 GB | Mas magaling, pero mga tatlong beses na mas mabagal |
+
+**Para bumilis:** maikli at tiyak na tanong, **New Chat** kapag bagong paksa, isara ang ibang app, at huwag hayaang
+uminit ang cellphone. Mas tama ang sagot kapag English ang tanong.
+
+**Hindi nito kaya:** magbukas ng repo, magpatakbo ng command, o gumawa ng buong app. Ang server pa rin ang para doon.
+
+| Kapag may problema | Gawin |
+| --- | --- |
+| `Not enough storage` | Magbura ng files hanggang may sapat na bakante |
+| `Couldn’t download the model` | Tingnan ang internet, tapos pindutin ulit ang **Download** |
+| `Couldn’t load the model` | Isara ang ibang app, o gamitin ang 0.5B |
+| `This message is too long` | Hatiin ang tanong o code |
+
 ## 3. Unang setup ng server
 
 Sa Terminal ng Codespace:
@@ -301,7 +326,7 @@ mkdir -p $ANDROID_HOME/cmdline-tools
 curl -fLo /tmp/tools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
 unzip -q /tmp/tools.zip -d $ANDROID_HOME/cmdline-tools
 mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
-yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0"
+yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.31.6"
 ```
 
 ### Build

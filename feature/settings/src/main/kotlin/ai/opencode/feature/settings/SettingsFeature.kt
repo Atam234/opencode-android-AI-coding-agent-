@@ -173,6 +173,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         data class NotificationsToggled(val isOn: Boolean) : SettingsDelegate
         data class NotifyAboutPicked(val level: PushLevel) : SettingsDelegate
         data object AndroidNotificationSettingsTapped : SettingsDelegate
+        data object OfflineAITapped : SettingsDelegate
         /** What's New's action that leaves Settings for a session (`HomeFeature.tryWhatsNew`). */
         data class TryWhatsNew(val destination: WhatsNewEntry.Destination, val entryID: String) : SettingsDelegate
     }

@@ -25,6 +25,20 @@ import ai.opencode.server.model.OpenCodeModel
 import ai.opencode.server.model.OpenCodeModelCatalog
 import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.OpenCodeSession
+import ai.opencode.core.dependencies.Clock
+import ai.opencode.core.dependencies.DependencyValues
+import ai.opencode.core.dependencies.TestClock
+import ai.opencode.core.dependencies.UuidClient
+import ai.opencode.feature.session.localai.LocalAIFeature
+import ai.opencode.feature.system.localai.LocalAIClient
+import ai.opencode.feature.system.localai.LocalModel
+import ai.opencode.feature.system.localai.LocalModelsClient
+import ai.opencode.feature.system.localai.LocalModelsClient.Status
+import ai.opencode.feature.system.localai.LocalReplyEvent
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.runTest
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Test
@@ -376,5 +390,67 @@ class ModelPickerTests {
         store.send(Action.ModelRowLevelChanged(argon, "low"))
         assertEquals("low", store.state.modelVariants.value[argon.id])
         assertEquals(listOf(Haptic.selection), haptics.log)
+    }
+
+    /** Android only: Offline AI. */
+    @Test
+    fun offlineAIDownloadsAModelAnswersAndKeepsAStoppedReply() = runTest {
+        val clock = TestClock()
+        val hanging = CompletableDeferred<Unit>()
+        var statuses = mapOf<LocalModel, Status>(LocalModel.Small to Status.Absent)
+        val asked = mutableListOf<List<String>>()
+        val store = TestStore(DependencyValues.withValues(DependencyValues.testing()) { LocalAIFeature.State() }, LocalAIFeature(), this) {
+            this[Clock] = clock
+            this[UuidClient] = UuidClient.incrementing()
+            this[HapticsClient] = HapticsRecorder().client
+            this[LocalModelsClient] = LocalModelsClient.testValue.copy(
+                statuses = { statuses },
+                download = { statuses = mapOf(it to Status.Downloading(0.5f)) },
+            )
+            this[LocalAIClient] = LocalAIClient.testValue.copy(
+                isAvailable = { true },
+                reply = { _, messages ->
+                    asked += messages.map { it.text }
+                    flow {
+                        emit(LocalReplyEvent.Loading)
+                        emit(LocalReplyEvent.Text("Hi"))
+                        if (asked.size > 1) hanging.await()
+                        emit(LocalReplyEvent.Finished(tokensPerSecond = 4f, reachedLimit = false))
+                    }
+                },
+            )
+        }
+        store.send(LocalAIFeature.Action.Task)
+        val absent = statuses
+        store.receive(LocalAIFeature.Action.StatusesLoaded(absent)) { it.copy(statuses = absent) }
+        assertTrue(store.state.isPickingModel)
+        store.send(LocalAIFeature.Action.DownloadTapped(LocalModel.Small))
+        val downloading = mapOf<LocalModel, Status>(LocalModel.Small to Status.Downloading(0.5f))
+        store.receive(LocalAIFeature.Action.StatusesLoaded(downloading)) { it.copy(statuses = downloading) }
+        val installed = mapOf<LocalModel, Status>(LocalModel.Small to Status.Installed)
+        statuses = installed
+        clock.advance(1.seconds)
+        store.receive(LocalAIFeature.Action.StatusesLoaded(installed)) { it.copy(statuses = installed) }
+        assertEquals(LocalModel.Small, store.state.model)
+
+        store.send(LocalAIFeature.Action.DraftChanged(" Hello ")) { it.copy(draft = " Hello ") }
+        val first = LocalAIFeature.Reply("00000000-0000-0000-0000-000000000001")
+        val written = first.copy(text = "Hi", phase = LocalAIFeature.Reply.Phase.Writing)
+        store.send(LocalAIFeature.Action.SendTapped) { it.copy(draft = "", reply = first) }
+        store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Loading))
+        store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Text("Hi"))) { it.copy(reply = written) }
+        store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Finished(4f, false))) { it.copy(reply = null, tokensPerSecond = 4f) }
+
+        store.send(LocalAIFeature.Action.DraftChanged("More")) { it.copy(draft = "More") }
+        val second = LocalAIFeature.Reply("00000000-0000-0000-0000-000000000003")
+        store.send(LocalAIFeature.Action.SendTapped) { it.copy(draft = "", reply = second, tokensPerSecond = null) }
+        store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Loading))
+        store.receive(LocalAIFeature.Action.ReplyEvent(LocalReplyEvent.Text("Hi"))) {
+            it.copy(reply = second.copy(text = "Hi", phase = LocalAIFeature.Reply.Phase.Writing))
+        }
+        store.send(LocalAIFeature.Action.StopTapped) { it.copy(reply = null) }
+        assertEquals(listOf("Hello", "Hi", "More", "Hi"), store.state.messages.value.map { it.text })
+        assertEquals(listOf(listOf("Hello"), listOf("Hello", "Hi", "More")), asked)
+        store.finish()
     }
 }

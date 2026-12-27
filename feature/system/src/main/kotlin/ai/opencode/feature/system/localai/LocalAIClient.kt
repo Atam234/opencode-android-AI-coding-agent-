@@ -1,0 +1,154 @@
+package ai.opencode.feature.system.localai
+
+import ai.opencode.core.dependencies.AppContext
+import ai.opencode.core.dependencies.DependencyKey
+import ai.opencode.core.dependencies.dependency
+import ai.opencode.core.log.AppLog
+import ai.opencode.core.strings.localized
+import ai.opencode.feature.system.R
+import android.app.ActivityManager
+import android.content.Context
+import android.os.Process
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.Executors
+
+/** Runs a [LocalModel] on the phone's processor, with no network. */
+data class LocalAIClient(
+    val isAvailable: () -> Boolean,
+    /** The model that suits this phone's memory. */
+    val recommended: () -> LocalModel,
+    /** Loads [LocalModel] if needed and answers the last message. Cancelling stops the reply. Fails with [IOException]. */
+    val reply: (LocalModel, List<LocalMessage>) -> Flow<LocalReplyEvent>,
+    /** Gives the model's memory back. */
+    val unload: suspend () -> Unit,
+) {
+    companion object Key : DependencyKey<LocalAIClient> {
+        override val liveValue: LocalAIClient by lazy {
+            val runner = LocalEngineRunner(dependency(AppContext))
+            LocalAIClient(
+                isAvailable = { NativeEngine.isAvailable },
+                recommended = runner::recommended,
+                reply = runner::reply,
+                unload = runner::unload,
+            )
+        }
+        override val testValue = LocalAIClient(
+            isAvailable = { false },
+            recommended = { LocalModel.Small },
+            reply = { _, _ -> emptyFlow() },
+            unload = {},
+        )
+    }
+}
+
+sealed interface LocalReplyEvent {
+    data object Loading : LocalReplyEvent
+    /** How much of the prompt has been read, 0 to 1. */
+    data class Reading(val fraction: Float) : LocalReplyEvent
+    data class Text(val text: String) : LocalReplyEvent
+    data class Finished(val tokensPerSecond: Float, val reachedLimit: Boolean) : LocalReplyEvent
+}
+
+private const val CONTEXT_TOKENS = 4096
+private const val REPLY_TOKENS = 1024
+/** Room for the system message and the reply's opening. */
+private const val PROMPT_TOKENS = CONTEXT_TOKENS - REPLY_TOKENS - 96
+private const val MEDIUM_MODEL_MEMORY = 5_000_000_000L
+/** Below the UI's own threads, but not Android's background group, which only gets the slow cores. */
+private const val ENGINE_PRIORITY = Process.THREAD_PRIORITY_DEFAULT + 4
+
+private const val OUTCOME_FAILED = -1
+private const val OUTCOME_LIMIT = 2
+
+private class LocalEngineRunner(private val context: Context) {
+    private val dispatcher = Executors.newSingleThreadExecutor { work ->
+        Thread({
+            Process.setThreadPriority(ENGINE_PRIORITY)
+            work.run()
+        }, "local-ai")
+    }.asCoroutineDispatcher()
+
+    /** Guards [handle] between the engine's thread and whoever stops it. */
+    private val lock = Any()
+    private var handle = 0L
+    private var loaded: LocalModel? = null
+
+    fun recommended(): LocalModel {
+        val memory = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+        return if (memory.totalMem >= MEDIUM_MODEL_MEMORY) LocalModel.Medium else LocalModel.Small
+    }
+
+    fun reply(model: LocalModel, messages: List<LocalMessage>): Flow<LocalReplyEvent> = callbackFlow {
+        launch(dispatcher) {
+            if (loaded != model) {
+                trySend(LocalReplyEvent.Loading)
+                load(model)
+            }
+            val costs = messages.map { NativeEngine.countTokens(handle, LocalPrompt.turn(it).toByteArray()) }
+            val start = LocalPrompt.windowStart(messages, costs, PROMPT_TOKENS)
+                ?: throw IOException(localized(R.string.system_local_ai_message_too_long))
+            val listener = object : NativeEngine.Listener {
+                override fun onPrompt(read: Int, total: Int) = emit(LocalReplyEvent.Reading(read.toFloat() / total))
+                override fun onText(text: ByteArray) = emit(LocalReplyEvent.Text(String(text)))
+                private fun emit(event: LocalReplyEvent) {
+                    if (trySend(event).isFailure) throw CancellationException()
+                }
+            }
+            val prompt = LocalPrompt.text(messages.drop(start)).toByteArray()
+            val result = NativeEngine.generate(handle, prompt, REPLY_TOKENS, listener)
+            val (outcome, promptTokens, reused, replyTokens) = result
+            val promptMillis = result[4]
+            val replyMillis = result[5]
+            AppLog.app.info {
+                "local reply: outcome $outcome, prompt $promptTokens ($reused reused) in $promptMillis ms, " +
+                    "reply $replyTokens in $replyMillis ms, ${result[6]} threads"
+            }
+            if (outcome == OUTCOME_FAILED) throw IOException(localized(R.string.system_local_ai_reply_failed))
+            val speed = if (replyMillis > 0) replyTokens * 1000f / replyMillis else 0f
+            trySend(LocalReplyEvent.Finished(speed, reachedLimit = outcome == OUTCOME_LIMIT))
+            close()
+        }
+        awaitClose { synchronized(lock) { if (handle != 0L) NativeEngine.stop(handle) } }
+    }.buffer(Channel.UNLIMITED)
+
+    suspend fun unload() = withContext(dispatcher) { free() }
+
+    private fun load(model: LocalModel) {
+        free()
+        val file = localModelFile(context, model)?.takeIf { it.exists() }
+        val cores = Runtime.getRuntime().availableProcessors()
+        val loadedHandle = if (file == null || !NativeEngine.isAvailable) 0L
+        else NativeEngine.load(file.path.toByteArray(), CONTEXT_TOKENS, fastCores(cores), cores)
+        AppLog.app.info { "local model load: ${model.id}, ${if (loadedHandle != 0L) "ready" else "failed"}, $cores cores" }
+        if (loadedHandle == 0L) throw IOException(localized(R.string.system_local_ai_load_failed))
+        synchronized(lock) { handle = loadedHandle }
+        loaded = model
+    }
+
+    private fun free() {
+        val old = synchronized(lock) { handle.also { handle = 0L } }
+        loaded = null
+        if (old != 0L) NativeEngine.free(old)
+    }
+
+    /** The cores within a fifth of the fastest one's clock. */
+    private fun fastCores(cores: Int): Int {
+        val clocks = (0 until cores).mapNotNull { core ->
+            runCatching { File("/sys/devices/system/cpu/cpu$core/cpufreq/cpuinfo_max_freq").readText().trim().toInt() }.getOrNull()
+        }
+        val fastest = clocks.maxOrNull() ?: return (cores / 2).coerceAtLeast(1)
+        return clocks.count { it >= fastest * 0.8 }.coerceAtLeast(minOf(2, cores))
+    }
+}

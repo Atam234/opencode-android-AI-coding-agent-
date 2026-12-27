@@ -4,6 +4,23 @@ plugins {
 
 android {
     namespace = "ai.opencode.feature.system"
+    ndkVersion = "28.2.13676358"
+    // The offline model engine (llama.cpp), always optimized: unoptimized it's too slow to use.
+    defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        externalNativeBuild {
+            cmake {
+                arguments += "-DCMAKE_BUILD_TYPE=Release"
+                targets += "opencode_local_ai"
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
+    }
 }
 
 // The graph is acyclic: media, voice, system < transcript, composer, settings < session < drawer <

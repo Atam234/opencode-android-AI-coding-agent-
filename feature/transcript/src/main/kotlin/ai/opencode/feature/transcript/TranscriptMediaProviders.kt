@@ -10,6 +10,7 @@ import ai.opencode.feature.media.LinkShareSheet
 import ai.opencode.feature.media.LocalAgentFileMarkdown
 import ai.opencode.feature.media.OpenURLClient
 import ai.opencode.feature.transcript.markdown.OpenCodeMarkdownBlock
+import ai.opencode.feature.transcript.markdown.rememberMarkdownBlocks
 import ai.opencode.feature.transcript.markdown.ui.InlineLinkStyle
 import ai.opencode.feature.transcript.markdown.ui.LocalInlineLinkStyle
 import ai.opencode.feature.transcript.markdown.ui.MarkdownBlocksView
@@ -57,6 +58,29 @@ private fun AgentFileMarkdownDocument(
             directory = directory,
             disclosure = TranscriptDisclosureState(),
             send = { action -> perform(action, scope, onOpenFile) },
+            imagePreviews = false,
+        )
+    }
+    CompositionLocalProvider(
+        LocalTranscriptRowContext provides context,
+        LocalInlineLinkStyle provides InlineLinkStyle.Today,
+    ) {
+        MarkdownBlocksView(blocks, revealItem = null)
+    }
+}
+
+/** A reply outside any server session: its web links open and its code blocks copy, but no file opens. */
+@Composable
+fun StandaloneMarkdown(id: String, text: String, isStreaming: Boolean = false) {
+    val scope = rememberCoroutineScope()
+    val blocks = rememberMarkdownBlocks(id, text, isStreaming)
+    val context = remember {
+        TranscriptRowContext(
+            server = null,
+            sessionID = null,
+            directory = null,
+            disclosure = TranscriptDisclosureState(),
+            send = { action -> perform(action, scope, onOpenFile = {}) },
             imagePreviews = false,
         )
     }

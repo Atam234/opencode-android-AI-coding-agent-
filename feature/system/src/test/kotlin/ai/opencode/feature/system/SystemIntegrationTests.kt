@@ -1,5 +1,7 @@
 package ai.opencode.feature.system
 
+import ai.opencode.feature.system.localai.LocalMessage
+import ai.opencode.feature.system.localai.LocalPrompt
 import ai.opencode.core.log.SystemActionOrigin
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.feature.system.intents.AppActionActivity
@@ -553,5 +555,14 @@ class SystemPublisherTests {
         }
         assertEquals(8, jobs.size)
         publishers.cancel()
+    }
+
+    /** Android only: Offline AI's prompt keeps its start for many turns, so the engine rereads little. */
+    @Test
+    fun offlinePromptWindowMovesRarelyAndStartsWithTheUser() {
+        val messages = (0 until 12).map { LocalMessage("$it", isFromUser = it % 2 == 0, text = "m$it") }
+        val starts = (1..12 step 2).map { count -> LocalPrompt.windowStart(messages.take(count), List(count) { 10 }, limit = 60) }
+        assertEquals(listOf<Int?>(0, 0, 0, 4, 4, 8), starts)
+        assertEquals(null, LocalPrompt.windowStart(messages.take(1), listOf(61), limit = 60))
     }
 }

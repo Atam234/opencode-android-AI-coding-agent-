@@ -39,6 +39,9 @@ import ai.opencode.feature.drawer.HomeFeature
 import ai.opencode.feature.drawer.HomeView
 import ai.opencode.feature.drawer.notices.AccessibilityAnnouncer
 import ai.opencode.feature.media.MediaView
+import ai.opencode.core.store.PresentationAction
+import ai.opencode.feature.session.localai.LocalAIFeature
+import ai.opencode.feature.session.localai.LocalAIView
 import ai.opencode.feature.settings.servers.PairingScannerView
 import ai.opencode.feature.system.clienttools.ClientToolsFeature
 import ai.opencode.feature.transcript.TranscriptMediaProviders
@@ -166,6 +169,7 @@ fun AppView(store: StoreOf<AppFeature.State, AppFeature.Action>) {
     val isEditingServer by store.observe { it.isEditingServer }
     val isScanning by store.observe { it.isScanningPairingCode }
     val showsResonance by store.observe { it.showsResonance }
+    val localAI by store.observe { it.localAI != null }
     val reduceMotion = rememberReduceMotion()
     val shareScreenWithAgents by remember { shared(ExperimentalFeature.shareScreenWithAgents.key).flow }.collectAsState()
     val clientTools = clientTools(shareScreenWithAgents)
@@ -183,7 +187,7 @@ fun AppView(store: StoreOf<AppFeature.State, AppFeature.Action>) {
                 )
                 // Composed as soon as it loads, under the onboarding's Pairing and Connected beats,
                 // so the onboarding fades off a Home that is already drawn.
-                val covered = if (showsResonance) Modifier.clearAndSetSemantics {} else Modifier
+                val covered = if (showsResonance || localAI) Modifier.clearAndSetSemantics {} else Modifier
                 Box(covered) {
                     // The app's one media root: the fullscreen viewer covers the whole Home.
                     MediaView { HomeView(home) }
@@ -200,6 +204,7 @@ fun AppView(store: StoreOf<AppFeature.State, AppFeature.Action>) {
             ) {
                 ResonanceOverlay(store, isLeaving = !showsResonance)
             }
+            if (localAI) LocalAIPresenter(store)
             // Over Home too: the drawer adds and edits servers without leaving it. The onboarding
             // opens the full form too, when an address it was given fails.
             if (isEditingServer) ServerFormSheet(store)
@@ -209,6 +214,16 @@ fun AppView(store: StoreOf<AppFeature.State, AppFeature.Action>) {
         }
         }
     }
+}
+
+@Composable
+private fun LocalAIPresenter(store: StoreOf<AppFeature.State, AppFeature.Action>) {
+    val empty = remember { LocalAIFeature.State() }
+    val localAI = store.rememberScope<AppFeature.State, AppFeature.Action, LocalAIFeature.State, LocalAIFeature.Action>(
+        state = { it.localAI ?: empty },
+        action = { AppFeature.Action.LocalAI(PresentationAction.Presented(it)) },
+    )
+    LocalAIView(localAI, onClose = { store.send(AppFeature.Action.LocalAI(PresentationAction.Dismiss)) })
 }
 
 @Composable
@@ -365,6 +380,12 @@ private fun PairingActionsButtons(store: StoreOf<AppFeature.State, AppFeature.Ac
     val progress by store.observe { it.connectionProgressLabel }
     val colors = OpenCodeTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PairingActionButton(
+            onClick = { store.send(AppFeature.Action.LocalAITapped) },
+            container = OpenCodeSurfaces.neutralFill,
+            content = colors.text,
+            border = OpenCodeSurfaces.border,
+        ) { Text(stringResource(R.string.app_connection_offline_ai), style = PairingActionLabel, textAlign = TextAlign.Center) }
         PairingActionButton(
             onClick = { store.send(AppFeature.Action.AddServerTapped) },
             container = OpenCodeSurfaces.neutralFill,

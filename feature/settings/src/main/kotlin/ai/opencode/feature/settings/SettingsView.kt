@@ -299,6 +299,10 @@ private fun SettingsRootPage(store: SettingsStore) {
                     CodespaceRow(store, server, "bolt.fill")
                 }
                 SettingsDivider(inset = true)
+                SettingsRow(stringResource(R.string.settings_offline_ai_title), "cpu", SettingsTint.Green) {
+                    store.send(SettingsFeature.Action.Delegate(SettingsFeature.SettingsDelegate.OfflineAITapped))
+                }
+                SettingsDivider(inset = true)
                 SettingsRow(stringResource(R.string.settings_voice_title), "waveform", SettingsTint.Indigo, modifier = returnFocus.on(SettingsPage.Voice), badge = if (voiceModeEnabled) stringResource(R.string.settings_value_on) else null) {
                     push(SettingsPage.Voice)
                 }

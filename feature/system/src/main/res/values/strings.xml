@@ -194,4 +194,11 @@
     <string name="system_share_recents_header">Recents</string>
 
     <!-- Widget configuration -->
+    <string name="system_local_model_small_summary">Fastest. Short code and simple questions.</string>
+    <string name="system_local_model_medium_summary">Better answers, but about three times slower.</string>
+    <string name="system_local_model_no_space">Not enough storage. Free up space until %1$s is available, then try again.</string>
+    <string name="system_local_model_no_storage">The phone’s storage isn’t available.</string>
+    <string name="system_local_ai_load_failed">Couldn’t load the model. Close other apps and try again.</string>
+    <string name="system_local_ai_reply_failed">Couldn’t finish the reply.</string>
+    <string name="system_local_ai_message_too_long">This message is too long for an offline model. Send a shorter one.</string>
 </resources>
