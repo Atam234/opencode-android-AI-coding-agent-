@@ -32,6 +32,12 @@ data class CodespacesClient(
      * was nothing to start: no token, not a Codespace, or already running. Throws [OpenCodeClientError].
      */
     val wake: suspend (server: OpenCodeServer) -> Boolean,
+    /**
+     * Has [server]'s Codespace report activity while a session works, for up to four hours at a time.
+     * GitHub doesn't count the app's requests, so it would stop the Codespace after 30 minutes.
+     * Does nothing without a token. Throws [OpenCodeClientError].
+     */
+    val keepAwake: suspend (server: OpenCodeServer) -> Unit,
     /** Throws [OpenCodeClientError]. */
     val stop: suspend (server: OpenCodeServer) -> Unit,
 ) {
@@ -39,6 +45,7 @@ data class CodespacesClient(
         override val liveValue = CodespacesClient(
             verify = { server, token -> server.codespaceName?.let { codespaceState(it, token) } },
             wake = ::wakeCodespace,
+            keepAwake = ::keepCodespaceAwake,
             stop = { server ->
                 val token = shared(ServerSharedKeys.gitHubToken).value
                 val name = server.codespaceName
@@ -49,9 +56,48 @@ data class CodespacesClient(
             },
         )
 
-        override val testValue = CodespacesClient(verify = { _, _ -> }, wake = { false }, stop = {})
+        override val testValue = CodespacesClient(verify = { _, _ -> }, wake = { false }, keepAwake = {}, stop = {})
     }
 }
+
+private suspend fun keepCodespaceAwake(server: OpenCodeServer) {
+    if (server.codespaceName == null || shared(ServerSharedKeys.gitHubToken).value == null) return
+    val port = CODESPACE_PORT.find(server.url)?.groupValues?.get(1) ?: return
+    val result = dependency(ServerCommandClient).run(server, null, keepAwakeCommand(port), 30.seconds)
+    AppLog.app.info { "Codespace keep-awake: exit ${result.exitCode}" }
+}
+
+private val CODESPACE_PORT = Regex("""-(\d+)\.app\.github\.dev""", RegexOption.IGNORE_CASE)
+
+/**
+ * Leaves one loop running on the server. `gh codespace ssh -- <command>` is GitHub's own way to
+ * keep a Codespace active while a command runs. Four hours is GitHub's longest idle timeout.
+ */
+internal fun keepAwakeCommand(port: String): String = """
+cat > "${'$'}HOME/.augop-awake.sh" <<'AWAKE'
+exec 9> "${'$'}HOME/.augop-awake.lock"
+flock -n 9 || exit 0
+kept=/workspaces/.augop
+[ -n "${'$'}GH_TOKEN" ] || export GH_TOKEN="${'$'}(cat ${'$'}kept/github-token)"
+password="${'$'}{OPENCODE_PASSWORD:-${'$'}(cat ${'$'}kept/password)}"
+export PATH="${'$'}kept/bin:${'$'}PATH"
+rounds=0
+while true; do
+  if printf 'user = "opencode:%s"
+' "${'$'}password" | curl -s -m 10 -K - http://127.0.0.1:$port/api/session/active | grep -q '"ses_'; then
+    if [ ${'$'}rounds -lt 120 ]; then
+      rounds=${'$'}((rounds + 1))
+      timeout -k 5 110 gh codespace ssh -c "${'$'}CODESPACE_NAME" -- sleep 90 < /dev/null 9>&-
+      echo "${'$'}(date +%T) round ${'$'}rounds: ${'$'}?"
+    fi
+  else
+    rounds=0
+  fi
+  sleep "${'$'}{AUGOP_AWAKE_PAUSE:-30}"
+done
+AWAKE
+setsid nohup bash "${'$'}HOME/.augop-awake.sh" > "${'$'}HOME/.augop-awake.log" 2>&1 < /dev/null &
+""".trimStart()
 
 private val wakeTimeout = 4.minutes
 private val pollInterval = 3.seconds

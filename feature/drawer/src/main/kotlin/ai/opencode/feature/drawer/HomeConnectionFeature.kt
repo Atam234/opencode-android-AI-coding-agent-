@@ -21,6 +21,7 @@ import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.OpenCodeServerEvent
 import ai.opencode.server.ServerLinkClient
 import ai.opencode.server.ServerLinkReset
+import ai.opencode.server.codespaceName
 import ai.opencode.server.retry.NetworkPathClient
 import ai.opencode.server.retry.NetworkRetry
 import ai.opencode.server.retry.RetryPolicy
@@ -192,7 +193,7 @@ class HomeConnectionFeature : Reducer<HomeConnectionFeature.State, HomeConnectio
                     server = server, connectionStatus = status, hasConnected = true, isEventStreamLive = true,
                     connectionErrorMessage = null, credentialsRejected = false,
                 ).settleRecovery(),
-                Effect.cancel(HomeFeature.CancelID.ConnectionGrace),
+                Effect.merge(Effect.cancel(HomeFeature.CancelID.ConnectionGrace), keepCodespaceAwake(action.server)),
             )
         }
 
@@ -519,6 +520,18 @@ class HomeConnectionFeature : Reducer<HomeConnectionFeature.State, HomeConnectio
                 if (cued.get() || pause.kind.waitsForNetwork) schedule.reset()
             }
         }.cancellable(HomeFeature.CancelID.Events, cancelInFlight = true)
+    }
+
+    private fun keepCodespaceAwake(server: OpenCodeServer): Effect<Action> {
+        if (server.codespaceName == null) return Effect.none()
+        val codespaces = dependency(CodespacesClient)
+        return Effect.run<Action> {
+            try {
+                codespaces.keepAwake(server)
+            } catch (error: OpenCodeClientError) {
+                AppLog.app.notice { "Codespace keep-awake didn’t start: ${error.logSummary}" }
+            }
+        }.cancellable(HomeFeature.CancelID.CodespaceAwake, cancelInFlight = true)
     }
 
     /** Ends last-known running state at its deadline. */

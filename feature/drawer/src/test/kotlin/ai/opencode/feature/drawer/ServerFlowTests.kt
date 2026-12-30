@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -103,6 +104,21 @@ class ServerFlowTests {
         assertNull(signIn?.detail)
         assertEquals("Pair Again", signIn?.action)
         assertEquals(ServerConnectionNotice.Action.pairAgain, signIn?.primary)
+    }
+
+    /** Android only: the pill says why a Codespace isn't there yet. */
+    @Test
+    fun thePillSaysACodespaceIsStarting() {
+        fun notice(server: OpenCodeServer, status: ConnectionStatus) = ServerConnectionNotice(
+            status = status, credentialsRejected = false, errorMessage = null, server = server, isSwitching = false,
+        )!!
+        val codespace = OpenCodeServer(url = "https://my-space-q7-4096.app.github.dev", username = "", password = "")
+        val reconnecting = notice(codespace, ConnectionStatus.reconnecting)
+        assertTrue(reconnecting.withCodespaceStatus("Shutdown").detail!!.startsWith("Starting your Codespace"))
+        assertEquals("GitHub · HTTP 402", reconnecting.withCodespaceStatus("GitHub · HTTP 402").detail)
+        assertEquals("Available · HTTP 502", notice(codespace, ConnectionStatus.disconnected).withCodespaceStatus("Available · HTTP 502").detail)
+        assertNull(reconnecting.withCodespaceStatus("Available").detail)
+        assertNull("another server", notice(studio, ConnectionStatus.reconnecting).withCodespaceStatus("Shutdown").detail)
     }
 
     // Drawer list

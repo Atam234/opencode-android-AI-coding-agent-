@@ -246,7 +246,7 @@ ito naka-login sa GitHub.
 | --- | --- | --- |
 | “There was a problem parsing the package” | Mas mataas na Android ang hinihingi ng APK, o putol ang download | Gamitin ang APK na may `MIN_SDK = 30`. I-download ulit |
 | “App not installed” | Iba ang signing key ng bagong APK | I-uninstall ang luma. Mawawala ang naka-save na server sa app, pero hindi ang chat |
-| Kusang humihinto ang server | 30 minutong walang galaw sa Codespace | github.com/settings/codespaces → **Default idle timeout** (hanggang 240) |
+| Kusang humihinto ang server | 30 minutong walang galaw sa Codespace. Hindi binibilang ng GitHub ang gamit mula sa app | Kapag naka-on ang **Start Automatically**, pinananatiling gising ng app ang Codespace habang may ginagawa ang AI (hanggang 4 na oras), at binubuksan ulit kapag huminto. Tingnan ang `~/.augop-awake.log` sa Codespace |
 | `address already in use` | May naunang server pa | `pkill opencode`, tapos ulitin |
 | `opencode: command not found` | Hindi naka-install | `npm install -g @opencode/cli` |
 | Walang dictation o Language sa Settings | Kailangan ng Android 13 | Normal sa Android 11 at 12 |

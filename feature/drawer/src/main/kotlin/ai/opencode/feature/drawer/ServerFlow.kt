@@ -7,6 +7,7 @@ import ai.opencode.core.ui.appFormattingLocale
 import ai.opencode.feature.session.ServerConnectionNotice
 import ai.opencode.feature.session.ServerFlowTunables
 import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.codespaceName
 import ai.opencode.server.friendlyName
 import androidx.annotation.StringRes
 
@@ -127,7 +128,7 @@ operator fun ServerConnectionNotice.Companion.invoke(
     errorMessage = errorMessage,
     serverName = server.friendlyName,
     isSwitching = isSwitching,
-)
+)?.copy(isCodespace = server.codespaceName != null)
 
 /** The server the drawer shows. */
 data class ServerSwapTarget(

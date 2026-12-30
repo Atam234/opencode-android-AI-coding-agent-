@@ -71,10 +71,15 @@ class EventStreamReconnectTests {
     fun aStartedCodespaceReconnectsWithoutBackoff() = runTest {
         val opened = AtomicInteger(0)
         val woken = AtomicInteger(0)
+        val keptAwake = AtomicInteger(0)
+        val server = OpenCodeServer(url = "https://my-space-q7-4096.app.github.dev", username = "", password = "")
         val effects = effectScope()
         val store = TestStore(HomeFeature.State(server, empty).streaming(), HomeFeature(), effects) {
             this[Clock] = TestClock()
-            this[CodespacesClient] = CodespacesClient.testValue.copy(wake = { woken.incrementAndGet() == 1 })
+            this[CodespacesClient] = CodespacesClient.testValue.copy(
+                wake = { woken.incrementAndGet() == 1 },
+                keepAwake = { keptAwake.incrementAndGet() },
+            )
             this[OpenCodeClient] = OpenCodeClient.testValue.copy(
                 events = {
                     if (opened.incrementAndGet() == 1) {
@@ -93,6 +98,8 @@ class EventStreamReconnectTests {
         store.receive(serverConnected)
         assertEquals(2, opened.get())
         assertEquals(1, woken.get())
+        runCurrent()
+        assertEquals(1, keptAwake.get())
         effects.cancel()
     }
 

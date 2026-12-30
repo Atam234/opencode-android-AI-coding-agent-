@@ -1,7 +1,9 @@
 package ai.opencode.feature.session
 
 import ai.opencode.core.R as CoreR
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.strings.localized
+import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeNotice
@@ -12,6 +14,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,10 +54,20 @@ data class ServerConnectionNotice(
     val serverName: String,
     /** Why it failed, when the error says more than the title. */
     val detail: String? = null,
+    /** The server runs in a GitHub Codespace, which the app may be starting. */
+    val isCodespace: Boolean = false,
 ) {
     enum class Kind { reconnecting, failed, signInFailed }
 
     enum class Action { retry, pairAgain, editServer }
+
+    /** What GitHub last said of the Codespace ([ServerSharedKeys.codespaceStatus]), so the wait has a reason. */
+    fun withCodespaceStatus(status: String?): ServerConnectionNotice = when {
+        !isCodespace || kind == Kind.signInFailed || status == null || status == "Available" -> this
+        status.startsWith("Available") || status.startsWith("GitHub") -> copy(detail = status)
+        kind == Kind.reconnecting -> copy(detail = localized(R.string.session_server_codespace_starting))
+        else -> this
+    }
 
     val title: String
         get() = when (kind) {
@@ -128,12 +141,14 @@ fun ServerConnectionPill(
     modifier: Modifier = Modifier,
 ) {
     val offersEdit = notice.kind == ServerConnectionNotice.Kind.signInFailed
+    val codespaceStatus by remember { shared(ServerSharedKeys.codespaceStatus).flow }.collectAsState()
+    val shown = notice.withCodespaceStatus(codespaceStatus)
     var menuShown by remember { mutableStateOf(false) }
     val editServerLabel = stringResource(R.string.session_server_edit)
     Box(modifier) {
         OpenCodeNotice(
-            title = notice.title,
-            detail = notice.detail,
+            title = shown.title,
+            detail = shown.detail,
             tone = when (notice.kind) {
                 ServerConnectionNotice.Kind.reconnecting -> OpenCodeNoticeTone.progress
                 ServerConnectionNotice.Kind.failed -> OpenCodeNoticeTone.failure
