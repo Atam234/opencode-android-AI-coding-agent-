@@ -108,6 +108,21 @@ Kapag nakaayos na ang nasa itaas, puwede kang magtrabaho sa kahit anong repo mo:
 
 Mas malakas ang token na may **repo**: kaya nitong basahin at baguhin ang lahat ng repo mo, pati private.
 
+### Modal: GPU para sa AI video at larawan
+
+Nagpapaupa ang [Modal](https://modal.com) ng GPU bawat segundo. Sa chat ng app, ipadala ito:
+
+```
+Patakbuhin ang command na ito at ibigay sa akin ang buong link at code na lalabas:
+curl -fsSL https://raw.githubusercontent.com/Atam234/opencode-android-AI-coding-agent-/claude/blissful-maxwell-rhijur/scripts/codespace-modal.sh -o /tmp/modal.sh && bash /tmp/modal.sh
+```
+
+Buksan ang link, mag-sign in, tapos ipadala: *“Patakbuhin ulit ang /tmp/modal.sh”*. Dapat lumabas ang
+`NAKAKABIT NA ANG MODAL`. Nasa `/workspaces/.augop/modal` ang login, at nasa `~/.config/opencode/AGENTS.md`
+ang bilin sa AI na magpaalam muna bago gumastos.
+
+Gastos at limit: modal.com/settings → **Usage and billing**.
+
 ### Offline AI: AI sa mismong cellphone
 
 Gumagana ito kahit walang internet at walang server.
